@@ -2,7 +2,18 @@ import { executeQuery, executeRun } from '../../../infrastructure/db/database';
 import { createId } from '../../../shared/utils/id';
 import { MaintenanceLog, MaintenanceLogInput } from '../domain/types';
 
-const mapRow = (row: any): MaintenanceLog => ({
+type MaintenanceRow = {
+  id: string;
+  maintenance_type: string;
+  date: string | null;
+  mileage: number | null;
+  cost: number;
+  memo: string | null;
+  photo_uri: string | null;
+  created_at: string;
+};
+
+const mapRow = (row: MaintenanceRow): MaintenanceLog => ({
   id: row.id,
   maintenanceType: row.maintenance_type,
   date: row.date,
@@ -15,12 +26,12 @@ const mapRow = (row: any): MaintenanceLog => ({
 
 export const MaintenanceRepository = {
   async list(): Promise<MaintenanceLog[]> {
-    const rows = await executeQuery<any>(`SELECT * FROM maintenance_logs ORDER BY date DESC, created_at DESC;`);
+    const rows = await executeQuery<MaintenanceRow>(`SELECT * FROM maintenance_logs ORDER BY date DESC, created_at DESC;`);
     return rows.map(mapRow);
   },
 
   async get(id: string): Promise<MaintenanceLog | null> {
-    const rows = await executeQuery<any>(`SELECT * FROM maintenance_logs WHERE id = ? LIMIT 1;`, [id]);
+    const rows = await executeQuery<MaintenanceRow>(`SELECT * FROM maintenance_logs WHERE id = ? LIMIT 1;`, [id]);
     if (rows.length === 0) return null;
     return mapRow(rows[0]);
   },

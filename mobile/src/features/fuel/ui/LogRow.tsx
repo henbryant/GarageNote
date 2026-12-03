@@ -12,7 +12,7 @@ import { fuelLabels } from './fuelLabels';
 export type RecordItem = FuelLog | MaintenanceLog;
 
 export const compareLogs = (a: RecordItem, b: RecordItem) =>
-  b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
+  (b.date ?? '').localeCompare(a.date ?? '') || b.createdAt.localeCompare(a.createdAt);
 
 export const LogRow = ({ item, navigation }: {
   item: RecordItem;
@@ -20,9 +20,8 @@ export const LogRow = ({ item, navigation }: {
 }) => {
   const isFuel = 'fuelAmount' in item;
   const name = isFuel ? fuelLabels[item.fuelType] : item.maintenanceType;
-  const metrics = isFuel
-    ? `${formatNumber(item.fuelAmount)} L · ${formatNumber(item.mileage)} km`
-    : `${formatNumber(item.mileage)} km`;
+  const mileage = item.mileage === null ? null : `${formatNumber(item.mileage)} km`;
+  const metrics = [isFuel ? `${formatNumber(item.fuelAmount)} L` : null, mileage].filter(Boolean).join(' · ');
   const amount = formatYen(isFuel ? item.fuelCost : item.cost);
 
   return (
@@ -37,7 +36,7 @@ export const LogRow = ({ item, navigation }: {
       <View style={ui.grow}>
         <Text style={ui.label}>{name}</Text>
         <Text style={ui.muted}>{formatDate(item.date)}</Text>
-        <Text style={ui.muted}>{metrics}</Text>
+        {metrics ? <Text style={ui.muted}>{metrics}</Text> : null}
       </View>
       <Text style={[ui.label, styles.amount]}>{amount}</Text>
       <Icon name="right" color={colors.muted} size={15} />

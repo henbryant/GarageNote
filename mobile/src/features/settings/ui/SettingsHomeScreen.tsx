@@ -1,3 +1,5 @@
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../../app/navigation/types';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
 import { AppState, Linking, StyleSheet, Switch, Text, View } from 'react-native';
@@ -11,7 +13,7 @@ const fuelUnits = [
   { value: 'lPer100km', label: 'L/100 km' },
 ] as const;
 
-export const SettingsHomeScreen = () => {
+export const SettingsHomeScreen = ({ navigation }: NativeStackScreenProps<RootStackParamList, 'Settings'>) => {
   const { notificationsEnabled, fuelUnit, permissionStatus, setFuelUnit, setNotificationsEnabled, refreshPermissionStatus } =
     useSettingsStore();
 
@@ -53,6 +55,7 @@ export const SettingsHomeScreen = () => {
         <Text accessibilityRole="header" style={ui.section}>燃費の表示単位</Text>
         <Segments options={fuelUnits} selected={fuelUnit} onSelect={setFuelUnit} />
       </View>
+      <Button label="車両資料" icon="car" variant="secondary" onPress={() => navigation.navigate('VehicleNotes')} />
     </Screen>
   );
 };

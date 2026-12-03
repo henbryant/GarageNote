@@ -1,4 +1,4 @@
-export const schemaVersion = 1;
+export const schemaVersion = 3;
 
 export const migrations: Record<number, string[]> = {
   1: [
@@ -37,5 +37,44 @@ export const migrations: Record<number, string[]> = {
     `CREATE INDEX IF NOT EXISTS idx_fuel_logs_date ON fuel_logs(date);`,
     `CREATE INDEX IF NOT EXISTS idx_maintenance_logs_date ON maintenance_logs(date);`,
     `CREATE INDEX IF NOT EXISTS idx_expiration_items_type ON expiration_items(type);`,
+  ],
+  2: [
+    `CREATE TABLE fuel_logs_v2 (
+      id TEXT PRIMARY KEY,
+      date TEXT NOT NULL,
+      mileage INTEGER,
+      fuel_amount REAL NOT NULL,
+      fuel_cost INTEGER NOT NULL,
+      fuel_type TEXT NOT NULL,
+      fuel_efficiency REAL,
+      created_at TEXT NOT NULL,
+      reported_efficiency REAL,
+      meter_efficiency REAL,
+      unit_price REAL
+    );`,
+    `INSERT INTO fuel_logs_v2 (id, date, mileage, fuel_amount, fuel_cost, fuel_type, fuel_efficiency, created_at)
+      SELECT id, date, mileage, fuel_amount, fuel_cost, fuel_type, fuel_efficiency, created_at FROM fuel_logs;`,
+    `DROP TABLE fuel_logs;`,
+    `ALTER TABLE fuel_logs_v2 RENAME TO fuel_logs;`,
+    `CREATE INDEX idx_fuel_logs_date ON fuel_logs(date);`,
+    `CREATE TABLE maintenance_logs_v2 (
+      id TEXT PRIMARY KEY,
+      maintenance_type TEXT NOT NULL,
+      date TEXT,
+      mileage INTEGER,
+      cost INTEGER NOT NULL,
+      memo TEXT,
+      photo_uri TEXT,
+      created_at TEXT NOT NULL
+    );`,
+    `INSERT INTO maintenance_logs_v2 (id, maintenance_type, date, mileage, cost, memo, photo_uri, created_at)
+      SELECT id, maintenance_type, date, mileage, cost, memo, photo_uri, created_at FROM maintenance_logs;`,
+    `DROP TABLE maintenance_logs;`,
+    `ALTER TABLE maintenance_logs_v2 RENAME TO maintenance_logs;`,
+    `CREATE INDEX idx_maintenance_logs_date ON maintenance_logs(date);`,
+    `ALTER TABLE vehicles ADD COLUMN notes TEXT;`,
+  ],
+  3: [
+    `ALTER TABLE vehicles ADD COLUMN photo_uri TEXT;`,
   ],
 };
