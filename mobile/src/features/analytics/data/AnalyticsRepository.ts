@@ -24,31 +24,20 @@ export const AnalyticsRepository = {
   },
 
   async getMonthlySeries(range: { from: string; to: string }): Promise<MonthlySummary[]> {
-    const fuelRows = await executeQuery<{ month: string; total: number }>(
-      `SELECT strftime('%Y-%m', date) as month, COALESCE(SUM(fuel_cost), 0) as total
-       FROM fuel_logs
-       WHERE date BETWEEN ? AND ?
-       GROUP BY strftime('%Y-%m', date)
-       ORDER BY month ASC;`,
-      [range.from, range.to],
+    const { from, to } = range;
+    const rows = await executeQuery<{ month: string; fuel: number; maintenance: number }>(
+      `WITH costs AS (
+        SELECT strftime('%Y-%m', date) AS month, fuel_cost AS fuel, 0 AS maintenance
+        FROM fuel_logs WHERE date BETWEEN ? AND ?
+        UNION ALL
+        SELECT strftime('%Y-%m', date) AS month, 0 AS fuel, cost AS maintenance
+        FROM maintenance_logs WHERE date BETWEEN ? AND ?
+      )
+      SELECT month, SUM(fuel) AS fuel, SUM(maintenance) AS maintenance
+      FROM costs WHERE month IS NOT NULL
+      GROUP BY month ORDER BY month;`,
+      [from, to, from, to],
     );
-    const maintenanceRows = await executeQuery<{ month: string; total: number }>(
-      `SELECT strftime('%Y-%m', date) as month, COALESCE(SUM(cost), 0) as total
-       FROM maintenance_logs
-       WHERE date BETWEEN ? AND ?
-       GROUP BY strftime('%Y-%m', date)
-       ORDER BY month ASC;`,
-      [range.from, range.to],
-    );
-
-    const fuelMap = new Map<string, number>();
-    fuelRows.forEach((row) => fuelMap.set(row.month, row.total));
-
-    const maintenanceMap = new Map<string, number>();
-    maintenanceRows.forEach((row) => maintenanceMap.set(row.month, row.total));
-
-    const monthSet = new Set<string>([...fuelMap.keys(), ...maintenanceMap.keys()]);
-    const months = Array.from(monthSet).sort();
-    return months.map((month) => buildSummary(month, fuelMap.get(month) ?? 0, maintenanceMap.get(month) ?? 0));
+    return rows.map(({ month, fuel, maintenance }) => buildSummary(month, fuel, maintenance));
   },
 };
