@@ -1,102 +1,53 @@
-import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect } from 'react';
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Screen } from '../../../shared/components/Screen';
 import { RootStackParamList } from '../../../app/navigation/types';
 import { useFuelStore } from '../../../app/store/useFuelStore';
+import { useSettingsStore } from '../../../app/store/useSettingsStore';
+import { EmptyState } from '../../../shared/components/Controls';
+import { RecordDetails } from '../../../shared/components/RecordDetails';
+import { Screen } from '../../../shared/components/Screen';
+import { formatNumber } from '../../../shared/utils/format';
+import { fuelLabels } from './fuelLabels';
 
-export const FuelLogDetailScreen = () => {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const route = useRoute<RouteProp<RootStackParamList, 'FuelLogDetail'>>();
+const efficiencyFormat = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 2 });
+
+export const FuelLogDetailScreen = ({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'FuelLogDetail'>) => {
   const { id } = route.params;
-  const { items, load, remove } = useFuelStore();
+  const { items, load, loading, remove } = useFuelStore();
+  const fuelUnit = useSettingsStore((state) => state.fuelUnit);
   const item = items.find((log) => log.id === id);
 
   useEffect(() => {
-    if (!item) {
-      load();
-    }
+    if (!item) void load();
   }, [item, load]);
 
   if (!item) {
-    return (
-      <Screen>
-        <Text>読み込み中...</Text>
-      </Screen>
-    );
+    return <Screen><EmptyState icon="fuel" title={loading ? '読み込み中…' : '給油記録が見つかりません'} /></Screen>;
   }
 
-  return (
-    <Screen>
-      <View style={styles.block}>
-        <Text style={styles.label}>日付</Text>
-        <Text>{item.date}</Text>
-      </View>
-      <View style={styles.block}>
-        <Text style={styles.label}>走行距離</Text>
-        <Text>{item.mileage} km</Text>
-      </View>
-      <View style={styles.block}>
-        <Text style={styles.label}>給油量</Text>
-        <Text>{item.fuelAmount} L</Text>
-      </View>
-      <View style={styles.block}>
-        <Text style={styles.label}>金額</Text>
-        <Text>¥{item.fuelCost}</Text>
-      </View>
-      <View style={styles.block}>
-        <Text style={styles.label}>燃料種別</Text>
-        <Text>{item.fuelType}</Text>
-      </View>
-      <View style={styles.block}>
-        <Text style={styles.label}>燃費</Text>
-        <Text>{item.fuelEfficiency ? `${item.fuelEfficiency} km/L` : '-'}</Text>
-      </View>
+  const efficiency = item.fuelEfficiency;
+  const efficiencyText = efficiency && efficiency > 0
+    ? fuelUnit === 'kmPerL'
+      ? `${efficiencyFormat.format(efficiency)} km/L`
+      : `${efficiencyFormat.format(100 / efficiency)} L/100 km`
+    : '未計測';
 
-      <View style={styles.buttonRow}>
-        <TouchableOpacity onPress={() => navigation.navigate('FuelLogEdit', { id })}>
-          <Text style={styles.link}>編集</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() =>
-            Alert.alert('削除しますか？', 'この給油記録を削除します。', [
-              { text: 'キャンセル', style: 'cancel' },
-              {
-                text: '削除',
-                style: 'destructive',
-                onPress: async () => {
-                  await remove(id);
-                  navigation.goBack();
-                },
-              },
-            ])
-          }
-        >
-          <Text style={styles.delete}>削除</Text>
-        </TouchableOpacity>
-      </View>
-    </Screen>
+  return (
+    <RecordDetails
+      kind="fuel"
+      title={fuelLabels[item.fuelType]}
+      date={item.date}
+      cost={item.fuelCost}
+      fields={[
+        { label: '走行距離', value: `${formatNumber(item.mileage)} km` },
+        { label: '給油量', value: `${formatNumber(item.fuelAmount)} L` },
+        { label: '燃費', value: efficiencyText },
+      ]}
+      onEdit={() => navigation.navigate('FuelLogEdit', { id })}
+      onDelete={async () => {
+        await remove(id);
+        navigation.goBack();
+      }}
+    />
   );
 };
-
-const styles = StyleSheet.create({
-  block: {
-    marginBottom: 12,
-  },
-  label: {
-    color: '#666',
-    marginBottom: 4,
-  },
-  buttonRow: {
-    marginTop: 16,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  link: {
-    color: '#007aff',
-  },
-  delete: {
-    color: '#ff3b30',
-  },
-});

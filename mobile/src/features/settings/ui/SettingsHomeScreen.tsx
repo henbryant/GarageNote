@@ -1,75 +1,64 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
-import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { Screen } from '../../../shared/components/Screen';
+import { AppState, Linking, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSettingsStore } from '../../../app/store/useSettingsStore';
+import { Button, IconTile, Segments } from '../../../shared/components/Controls';
+import { Screen } from '../../../shared/components/Screen';
+import { colors, ui } from '../../../shared/theme';
+
+const fuelUnits = [
+  { value: 'kmPerL', label: 'km/L' },
+  { value: 'lPer100km', label: 'L/100 km' },
+] as const;
 
 export const SettingsHomeScreen = () => {
   const { notificationsEnabled, fuelUnit, permissionStatus, setFuelUnit, setNotificationsEnabled, refreshPermissionStatus } =
     useSettingsStore();
 
-  useFocusEffect(
-    useCallback(() => {
-      refreshPermissionStatus();
-    }, [refreshPermissionStatus]),
-  );
+  useFocusEffect(useCallback(() => {
+    void refreshPermissionStatus();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshPermissionStatus();
+    });
+    return () => subscription.remove();
+  }, [refreshPermissionStatus]));
+  const permitted = permissionStatus === 'granted';
 
   return (
     <Screen>
-      <View style={styles.section}>
-        <Text style={styles.title}>通知</Text>
-        {permissionStatus !== 'granted' ? (
-          <Text style={styles.warning}>通知が許可されていません。端末設定で許可してください。</Text>
-        ) : null}
-        <View style={styles.row}>
-          <Text>期限リマインド</Text>
-          <Switch value={notificationsEnabled} onValueChange={(value) => void setNotificationsEnabled(value)} />
+      <View style={[ui.card, styles.card]}>
+        <View style={ui.row}>
+          <IconTile icon="bell" />
+          <View style={ui.grow}>
+            <Text style={ui.label}>期限リマインド</Text>
+            <Text style={ui.muted}>期限の30日前に通知</Text>
+          </View>
+          <Switch
+            accessibilityLabel="期限リマインド"
+            disabled={!permitted}
+            value={permitted && notificationsEnabled}
+            onValueChange={(value) => void setNotificationsEnabled(value)}
+            trackColor={{ false: colors.line, true: colors.olive }}
+          />
         </View>
+        {!permitted && (
+          <View style={styles.permission}>
+            <Text style={styles.warning}>通知を受け取るには、端末設定で通知を許可してください。</Text>
+            <Button label="端末設定を開く" variant="secondary" onPress={() => void Linking.openSettings()} />
+          </View>
+        )}
       </View>
 
-      <View style={styles.section}>
-        <Text style={styles.title}>燃費単位</Text>
-        <View style={styles.row}>
-          <TouchableOpacity onPress={() => setFuelUnit('kmPerL')}>
-            <Text style={[styles.chip, fuelUnit === 'kmPerL' && styles.chipActive]}>km/L</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => setFuelUnit('lPer100km')}>
-            <Text style={[styles.chip, fuelUnit === 'lPer100km' && styles.chipActive]}>L/100km</Text>
-          </TouchableOpacity>
-        </View>
+      <View style={[ui.card, styles.card]}>
+        <Text accessibilityRole="header" style={ui.section}>燃費の表示単位</Text>
+        <Segments options={fuelUnits} selected={fuelUnit} onSelect={setFuelUnit} />
       </View>
     </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  section: {
-    marginBottom: 24,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 8,
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  warning: {
-    color: '#d97706',
-    marginBottom: 8,
-  },
-  chip: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 12,
-  },
-  chipActive: {
-    backgroundColor: '#007aff',
-    color: '#fff',
-    borderColor: '#007aff',
-  },
+  card: { gap: 13 },
+  permission: { gap: 9, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 12 },
+  warning: { color: colors.warning, fontSize: 13 },
 });

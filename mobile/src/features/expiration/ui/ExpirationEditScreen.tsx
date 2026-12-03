@@ -1,96 +1,44 @@
-import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
-import { useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Screen } from '../../../shared/components/Screen';
-import { useExpirationStore } from '../../../app/store/useExpirationStore';
-import { ExpirationType } from '../domain/types';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useEffect, useState } from 'react';
+import { Alert, Text, View } from 'react-native';
 import { RootStackParamList } from '../../../app/navigation/types';
+import { useExpirationStore } from '../../../app/store/useExpirationStore';
+import { Field, Segments } from '../../../shared/components/Controls';
+import { RecordForm } from '../../../shared/components/RecordForm';
+import { ui } from '../../../shared/theme';
+import { isDateOnly } from '../../../shared/utils/date';
+import { ExpirationType } from '../domain/types';
+import { expirationTypes } from './expirationPresentation';
 
-const labels: Record<ExpirationType, string> = {
-  vehicleInspection: '車検',
-  insurance: '保険',
-  tireReplacement: 'タイヤ交換',
-};
-
-export const ExpirationEditScreen = () => {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { upsert } = useExpirationStore();
-  const route = useRoute<RouteProp<RootStackParamList, 'ExpirationEdit'>>();
+export const ExpirationEditScreen = ({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'ExpirationEdit'>) => {
+  const { items, load, upsert } = useExpirationStore();
   const [type, setType] = useState<ExpirationType>(route.params?.type ?? 'vehicleInspection');
-  const [date, setDate] = useState('');
+  const [drafts, setDrafts] = useState<Partial<Record<ExpirationType, string>>>({});
+  const date = drafts[type] ?? items.find((item) => item.type === type)?.expirationDate ?? '';
 
-  const onSubmit = async () => {
-    if (!date) {
-      Alert.alert('入力エラー', '期限日を入力してください。');
-      return;
+  useEffect(() => { void load(); }, [load]);
+
+  const onSave = async () => {
+    if (!isDateOnly(date.trim())) {
+      Alert.alert('期限日を確認してください', 'YYYY-MM-DD 形式で入力してください。');
+      return false;
     }
-    await upsert(type, date);
-    navigation.goBack();
+    await upsert(type, date.trim());
+    return true;
   };
 
   return (
-    <Screen>
-      <View style={styles.block}>
-        <Text style={styles.label}>種類</Text>
-        <View style={styles.row}>
-          {(['vehicleInspection', 'insurance', 'tireReplacement'] as ExpirationType[]).map((key) => (
-            <TouchableOpacity key={key} onPress={() => setType(key)}>
-              <Text style={[styles.chip, type === key && styles.chipActive]}>{labels[key]}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+    <RecordForm onSave={onSave} onSaved={() => { if (navigation.isFocused()) navigation.goBack(); }}>
+      <View style={{ gap: 7 }}>
+        <Text style={ui.label}>期限の種類</Text>
+        <Segments options={expirationTypes} selected={type} onSelect={setType} />
       </View>
-      <View style={styles.block}>
-        <Text style={styles.label}>期限日 (YYYY-MM-DD)</Text>
-        <TextInput style={styles.input} value={date} onChangeText={setDate} />
-      </View>
-      <TouchableOpacity style={styles.button} onPress={onSubmit}>
-        <Text style={styles.buttonText}>保存</Text>
-      </TouchableOpacity>
-    </Screen>
+      <Field
+        label="期限日"
+        placeholder="YYYY-MM-DD"
+        value={date}
+        onChangeText={(value) => setDrafts((current) => ({ ...current, [type]: value }))}
+      />
+    </RecordForm>
   );
 };
-
-const styles = StyleSheet.create({
-  block: {
-    marginBottom: 12,
-  },
-  label: {
-    color: '#666',
-    marginBottom: 4,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 6,
-    padding: 8,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  chip: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 12,
-  },
-  chipActive: {
-    backgroundColor: '#007aff',
-    color: '#fff',
-    borderColor: '#007aff',
-  },
-  button: {
-    marginTop: 8,
-    backgroundColor: '#007aff',
-    paddingVertical: 12,
-    borderRadius: 6,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#fff',
-    fontWeight: '600',
-  },
-});

@@ -1,0 +1,52 @@
+import { useState } from 'react';
+import { Alert } from 'react-native';
+import { Field } from '../../../shared/components/Controls';
+import { RecordForm } from '../../../shared/components/RecordForm';
+import { isDateOnly, localDateString } from '../../../shared/utils/date';
+import { MaintenanceLog, MaintenanceLogInput } from '../domain/types';
+
+export const MaintenanceLogForm = ({ item, save, onSaved }: {
+  item?: MaintenanceLog;
+  save: (input: MaintenanceLogInput) => Promise<void>;
+  onSaved: () => void;
+}) => {
+  const [date, setDate] = useState(item?.date ?? localDateString());
+  const [maintenanceType, setMaintenanceType] = useState(item?.maintenanceType ?? '');
+  const [mileage, setMileage] = useState(item ? String(item.mileage) : '');
+  const [cost, setCost] = useState(item ? String(item.cost) : '');
+  const [memo, setMemo] = useState(item?.memo ?? '');
+  const [photoUri, setPhotoUri] = useState(item?.photoUri ?? '');
+
+  const onSave = async () => {
+    const mileageValue = Number(mileage);
+    const costValue = Number(cost);
+    if (!isDateOnly(date.trim())) {
+      Alert.alert('日付を確認してください', 'YYYY-MM-DD 形式で入力してください。');
+      return false;
+    }
+    if (!maintenanceType.trim() || ![mileageValue, costValue].every((value) => Number.isFinite(value) && value > 0)) {
+      Alert.alert('入力を確認してください', '整備内容と、0 より大きい走行距離・金額を入力してください。');
+      return false;
+    }
+    await save({
+      date: date.trim(),
+      maintenanceType: maintenanceType.trim(),
+      mileage: mileageValue,
+      cost: costValue,
+      memo: memo || null,
+      photoUri: photoUri || null,
+    });
+    return true;
+  };
+
+  return (
+    <RecordForm onSave={onSave} onSaved={onSaved}>
+      <Field label="日付" placeholder="YYYY-MM-DD" value={date} onChangeText={setDate} />
+      <Field label="整備内容" placeholder="例 オイル交換" value={maintenanceType} onChangeText={setMaintenanceType} />
+      <Field label="走行距離 (km)" placeholder="例 42500" value={mileage} onChangeText={setMileage} keyboardType="decimal-pad" />
+      <Field label="金額 (円)" placeholder="例 8000" value={cost} onChangeText={setCost} keyboardType="decimal-pad" />
+      <Field label="メモ（任意）" value={memo} onChangeText={setMemo} multiline />
+      <Field label="写真 URI（任意）" value={photoUri} onChangeText={setPhotoUri} autoCapitalize="none" autoCorrect={false} />
+    </RecordForm>
+  );
+};
