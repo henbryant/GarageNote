@@ -1,5 +1,6 @@
 export type RootStackParamList = {
   MainTabs: undefined;
+  Settings: undefined;
   FuelLogDetail: { id: string };
   FuelLogCreate: undefined;
   FuelLogEdit: { id: string };
@@ -10,10 +11,10 @@ export type RootStackParamList = {
 };
 
 export type MainTabParamList = {
+  HomeTab: undefined;
   LogsTab: undefined;
   ExpirationTab: undefined;
   AnalyticsTab: undefined;
-  SettingsTab: undefined;
 };
 
 export type LogsStackParamList = {

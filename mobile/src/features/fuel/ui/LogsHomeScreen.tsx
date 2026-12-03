@@ -1,116 +1,64 @@
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { useCallback } from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Screen } from '../../../shared/components/Screen';
+import { useCallback, useMemo, useState } from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { useFuelStore } from '../../../app/store/useFuelStore';
 import { useMaintenanceStore } from '../../../app/store/useMaintenanceStore';
 import { RootStackParamList } from '../../../app/navigation/types';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Button, EmptyState, PageTitle, Segments } from '../../../shared/components/Controls';
+import { Screen } from '../../../shared/components/Screen';
+import { ui } from '../../../shared/theme';
+import { compareLogs, LogRow } from './LogRow';
+
+const filters = [
+  { value: 'all', label: 'すべて' },
+  { value: 'fuel', label: '給油' },
+  { value: 'service', label: '整備' },
+] as const;
 
 export const LogsHomeScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const fuelItems = useFuelStore((state) => state.items);
-  const loadFuel = useFuelStore((state) => state.load);
-  const maintenanceItems = useMaintenanceStore((state) => state.items);
-  const loadMaintenance = useMaintenanceStore((state) => state.load);
+  const { items: fuel, load: loadFuel } = useFuelStore();
+  const { items: maintenance, load: loadMaintenance } = useMaintenanceStore();
+  const [filter, setFilter] = useState<(typeof filters)[number]['value']>('all');
 
   useFocusEffect(
     useCallback(() => {
-      // 画面表示時に最新の一覧を取得
       void loadFuel();
       void loadMaintenance();
     }, [loadFuel, loadMaintenance]),
   );
 
-  return (
-    <Screen>
-      <View style={styles.section}>
-        <View style={styles.headerRow}>
-          <Text style={styles.sectionTitle}>給油記録</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('FuelLogCreate')}>
-            <Text style={styles.link}>追加</Text>
-          </TouchableOpacity>
-        </View>
-        {fuelItems.length === 0 ? (
-          <Text style={styles.empty}>給油記録がありません</Text>
-        ) : (
-          <FlatList
-            data={fuelItems}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
-              <TouchableOpacity onPress={() => navigation.navigate('FuelLogDetail', { id: item.id })}>
-                <View style={styles.listItem}>
-                  <Text style={styles.itemTitle}>{item.date}</Text>
-                  <Text style={styles.itemMeta}>
-                    {item.mileage} km / {item.fuelAmount} L / ¥{item.fuelCost}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            )}
-          />
-        )}
-      </View>
+  const logs = useMemo(
+    () => [...(filter === 'service' ? [] : fuel), ...(filter === 'fuel' ? [] : maintenance)].sort(compareLogs),
+    [filter, fuel, maintenance],
+  );
 
-      <View style={styles.section}>
-        <View style={styles.headerRow}>
-          <Text style={styles.sectionTitle}>整備記録</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('MaintenanceLogCreate')}>
-            <Text style={styles.link}>追加</Text>
-          </TouchableOpacity>
-        </View>
-        {maintenanceItems.length === 0 ? (
-          <Text style={styles.empty}>整備記録がありません</Text>
-        ) : (
-          <FlatList
-            data={maintenanceItems}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
-              <TouchableOpacity onPress={() => navigation.navigate('MaintenanceLogDetail', { id: item.id })}>
-                <View style={styles.listItem}>
-                  <Text style={styles.itemTitle}>{item.date}</Text>
-                  <Text style={styles.itemMeta}>
-                    {item.maintenanceType} / {item.mileage} km / ¥{item.cost}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            )}
-          />
-        )}
-      </View>
+  return (
+    <Screen edges="tab" scroll={false}>
+      <FlatList
+        contentContainerStyle={ui.page}
+        data={logs}
+        keyExtractor={(item) => `${'fuelAmount' in item ? 'fuel' : 'service'}-${item.id}`}
+        renderItem={({ item }) => <LogRow item={item} navigation={navigation} />}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <PageTitle title="記録" />
+            <View style={ui.row}>
+              <View style={ui.grow}><Button icon="plus" label="給油を追加" onPress={() => navigation.navigate('FuelLogCreate')} /></View>
+              <View style={ui.grow}><Button icon="plus" label="整備を追加" variant="secondary" onPress={() => navigation.navigate('MaintenanceLogCreate')} /></View>
+            </View>
+            <Segments options={filters} selected={filter} onSelect={setFilter} />
+          </View>
+        }
+        ListEmptyComponent={<EmptyState icon="logs" title="該当する記録がありません" />}
+      />
     </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  section: {
-    marginBottom: 24,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  link: {
-    color: '#007aff',
-  },
-  empty: {
-    color: '#666',
-  },
-  listItem: {
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#ddd',
-  },
-  itemTitle: {
-    fontSize: 16,
-  },
-  itemMeta: {
-    color: '#666',
-    marginTop: 2,
-  },
+  header: { gap: 13 },
+  separator: { height: 8 },
 });

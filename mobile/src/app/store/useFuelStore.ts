@@ -22,9 +22,18 @@ export const useFuelStore = create<FuelState>((set) => ({
   },
   create: async (input) => {
     set({ loading: true });
-    await createFuelLog(input);
-    const items = await getFuelLogs();
-    set({ items, loading: false });
+    try {
+      const created = await createFuelLog(input);
+      set((state) => ({ items: [created, ...state.items.filter((item) => item.id !== created.id)] }));
+      try {
+        const items = await getFuelLogs();
+        set({ items });
+      } catch (error) {
+        console.error('Failed to refresh records after saving:', error);
+      }
+    } finally {
+      set({ loading: false });
+    }
   },
   update: async (id, input) => {
     set({ loading: true });

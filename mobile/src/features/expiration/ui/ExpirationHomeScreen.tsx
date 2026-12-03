@@ -1,83 +1,58 @@
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { useCallback } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Screen } from '../../../shared/components/Screen';
-import { useExpirationStore } from '../../../app/store/useExpirationStore';
-import { RootStackParamList } from '../../../app/navigation/types';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ExpirationType } from '../domain/types';
-
-const labels: Record<ExpirationType, string> = {
-  vehicleInspection: '車検',
-  insurance: '保険',
-  tireReplacement: 'タイヤ交換',
-};
-
-const daysUntil = (dateString: string) => {
-  const today = new Date();
-  const target = new Date(dateString);
-  const diff = Math.ceil((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-  return diff;
-};
+import { useCallback } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { RootStackParamList } from '../../../app/navigation/types';
+import { useExpirationStore } from '../../../app/store/useExpirationStore';
+import { IconTile, PageTitle } from '../../../shared/components/Controls';
+import { Icon } from '../../../shared/components/Icon';
+import { Screen } from '../../../shared/components/Screen';
+import { colors, ui } from '../../../shared/theme';
+import { formatDate } from '../../../shared/utils/format';
+import { DeadlineBadge } from './DeadlineBadge';
+import { expirationTypes } from './expirationPresentation';
 
 export const ExpirationHomeScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { items, load } = useExpirationStore();
 
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [load]),
-  );
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
-  // 種別ごとの期限情報を取得
-  const getItem = (type: ExpirationType) => items.find((item) => item.type === type);
+  const entries = expirationTypes.map((type) => ({
+    ...type,
+    item: items.find((item) => item.type === type.value),
+  })).sort((a, b) => (a.item?.expirationDate ?? '9999').localeCompare(b.item?.expirationDate ?? '9999'));
 
   return (
-    <Screen>
-      {(['vehicleInspection', 'insurance', 'tireReplacement'] as ExpirationType[]).map((type) => {
-        const item = getItem(type);
-        return (
-          <TouchableOpacity key={type} onPress={() => navigation.navigate('ExpirationEdit', { type })}>
-            <View style={styles.card}>
-              <Text style={styles.title}>{labels[type]}</Text>
-              <Text style={styles.meta}>{item?.expirationDate ?? '未設定'}</Text>
-              {item?.expirationDate ? (
-                <>
-                  <Text style={styles.meta}>リマインド: {item.reminderDate}</Text>
-                  <Text style={[styles.meta, daysUntil(item.expirationDate) < 0 && styles.expired]}>
-                    {daysUntil(item.expirationDate) < 0
-                      ? '期限切れ'
-                      : `残り ${daysUntil(item.expirationDate)} 日`}
-                  </Text>
-                </>
-              ) : null}
+    <Screen edges="tab">
+      <PageTitle title="期限" />
+      <View style={styles.list}>
+        {entries.map(({ value, label, icon, item }) => (
+          <Pressable
+            key={value}
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('ExpirationEdit', { type: value })}
+            style={({ pressed }) => [ui.card, styles.card, pressed && ui.pressed]}
+          >
+            <View style={ui.row}>
+              <IconTile icon={icon} />
+              <View style={ui.grow}>
+                <Text style={ui.label}>{label}</Text>
+                <Text style={ui.muted}>{item ? formatDate(item.expirationDate) : 'タップして期限を設定'}</Text>
+              </View>
+              <DeadlineBadge date={item?.expirationDate} />
+              <Icon name="right" color={colors.muted} size={15} />
             </View>
-          </TouchableOpacity>
-        );
-      })}
+            {item && <Text style={[ui.muted, styles.reminder]}>リマインド予定日　{formatDate(item.reminderDate)}</Text>}
+          </Pressable>
+        ))}
+      </View>
     </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  card: {
-    padding: 16,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    marginBottom: 12,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  meta: {
-    color: '#666',
-    marginTop: 4,
-  },
-  expired: {
-    color: '#dc2626',
-    fontWeight: '600',
-  },
+  list: { gap: 10 },
+  card: { gap: 11 },
+  reminder: { borderTopColor: colors.line, borderTopWidth: 1, paddingTop: 10 },
 });
