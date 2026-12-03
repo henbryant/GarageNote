@@ -1,54 +1,44 @@
-import { openDatabaseAsync, SQLiteDatabase } from 'expo-sqlite';
+import { openDatabaseAsync, type SQLiteBindParams, type SQLiteDatabase } from 'expo-sqlite';
 import { migrations, schemaVersion } from './schema';
 
-let database: SQLiteDatabase | null = null;
+let connection: SQLiteDatabase | undefined;
+let initialization: Promise<SQLiteDatabase> | undefined;
 
-const getDatabase = async () => {
-  if (!database) {
-    database = await openDatabaseAsync('garagenote.db');
-  }
-  return database;
-};
+const applyMigrations = async (db: SQLiteDatabase) => {
+  const currentVersion = (await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version;'))?.user_version ?? 0;
+  if (currentVersion >= schemaVersion) return;
 
-export const executeQuery = async <T>(sql: string, params: any[] = []) => {
-  // SELECT系（結果を配列で返す）
-  const db = await getDatabase();
-  return db.getAllAsync<T>(sql, params as any);
-};
-
-export const executeRun = async (sql: string, params: any[] = []) => {
-  // INSERT/UPDATE/DELETE系
-  const db = await getDatabase();
-  return db.runAsync(sql, params as any);
-};
-
-const getUserVersion = async () => {
-  const rows = await executeQuery<{ user_version?: number }>('PRAGMA user_version;');
-  return rows[0]?.user_version ?? 0;
-};
-
-const setUserVersion = async (version: number) => {
-  await executeRun(`PRAGMA user_version = ${version};`);
-};
-
-const applyMigrations = async () => {
-  const currentVersion = await getUserVersion();
-  if (currentVersion >= schemaVersion) {
-    return;
-  }
-
-  for (let version = currentVersion + 1; version <= schemaVersion; version += 1) {
-    const statements = migrations[version] ?? [];
-    for (const statement of statements) {
-      await executeRun(statement);
+  await db.withTransactionAsync(async () => {
+    for (let version = currentVersion + 1; version <= schemaVersion; version += 1) {
+      for (const statement of migrations[version]) {
+        await db.execAsync(statement);
+      }
+      await db.execAsync(`PRAGMA user_version = ${version};`);
     }
-    await setUserVersion(version);
-  }
+  });
+};
+
+const openAndMigrate = async () => {
+  const db = connection ??= await openDatabaseAsync('garagenote.db');
+  await db.execAsync('PRAGMA foreign_keys = ON;');
+  await applyMigrations(db);
+  return db;
+};
+
+const getDatabase = () => {
+  initialization ??= openAndMigrate().catch((error) => {
+    initialization = undefined;
+    throw error;
+  });
+  return initialization;
 };
 
 export const initializeDatabase = async () => {
-  await executeRun('PRAGMA foreign_keys = ON;');
-  await applyMigrations();
+  await getDatabase();
 };
 
-export { getDatabase };
+export const executeQuery = async <T>(sql: string, params: SQLiteBindParams = []) =>
+  (await getDatabase()).getAllAsync<T>(sql, params);
+
+export const executeRun = async (sql: string, params: SQLiteBindParams = []) =>
+  (await getDatabase()).runAsync(sql, params);

@@ -37,10 +37,10 @@ export const LogsHomeScreen = () => {
   return (
     <Screen edges="tab" scroll={false}>
       <FlatList
-        contentContainerStyle={ui.page}
+        contentContainerStyle={[ui.page, styles.list]}
         data={logs}
         keyExtractor={(item) => `${'fuelAmount' in item ? 'fuel' : 'service'}-${item.id}`}
-        renderItem={({ item }) => <LogRow item={item} navigation={navigation} />}
+        renderItem={({ item }) => <LogRow item={item} navigation={navigation} compact />}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={
           <View style={styles.header}>
@@ -59,6 +59,7 @@ export const LogsHomeScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  header: { gap: 13 },
-  separator: { height: 8 },
+  list: { gap: 0 },
+  header: { gap: 13, marginBottom: 12 },
+  separator: { height: 4 },
 });

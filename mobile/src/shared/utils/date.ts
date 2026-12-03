@@ -14,3 +14,11 @@ export const isDateOnly = (value: string) => {
   const date = new Date(value);
   return Number.isFinite(date.getTime()) && toDateOnlyString(date) === value;
 };
+
+export const daysInMonth = (year: number, month: number) => {
+  if (month === 2) {
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    return leap ? 29 : 28;
+  }
+  return [4, 6, 9, 11].includes(month) ? 30 : 31;
+};

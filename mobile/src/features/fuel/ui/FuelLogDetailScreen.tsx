@@ -25,24 +25,26 @@ export const FuelLogDetailScreen = ({ navigation, route }: NativeStackScreenProp
     return <Screen><EmptyState icon="fuel" title={loading ? '読み込み中…' : '給油記録が見つかりません'} /></Screen>;
   }
 
-  const efficiency = item.fuelEfficiency;
-  const efficiencyText = efficiency && efficiency > 0
-    ? fuelUnit === 'kmPerL'
+  const formatEfficiency = (efficiency?: number | null) => {
+    if (!efficiency || efficiency <= 0) return '未計測';
+    return fuelUnit === 'kmPerL'
       ? `${efficiencyFormat.format(efficiency)} km/L`
-      : `${efficiencyFormat.format(100 / efficiency)} L/100 km`
-    : '未計測';
-
+      : `${efficiencyFormat.format(100 / efficiency)} L/100 km`;
+  };
+  const fields = [
+    { label: '走行距離', value: item.mileage === null ? '未記録' : `${formatNumber(item.mileage)} km` },
+    { label: '給油量', value: `${formatNumber(item.fuelAmount)} L` },
+    { label: '燃費（満タン法）', value: formatEfficiency(item.fuelEfficiency) },
+  ];
+  if (item.meterEfficiency != null) fields.push({ label: 'メーター燃費', value: formatEfficiency(item.meterEfficiency) });
+  if (item.unitPrice != null) fields.push({ label: '単価', value: `${formatNumber(item.unitPrice)} 円/L` });
   return (
     <RecordDetails
       kind="fuel"
       title={fuelLabels[item.fuelType]}
       date={item.date}
       cost={item.fuelCost}
-      fields={[
-        { label: '走行距離', value: `${formatNumber(item.mileage)} km` },
-        { label: '給油量', value: `${formatNumber(item.fuelAmount)} L` },
-        { label: '燃費', value: efficiencyText },
-      ]}
+      fields={fields}
       onEdit={() => navigation.navigate('FuelLogEdit', { id })}
       onDelete={async () => {
         await remove(id);

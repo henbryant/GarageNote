@@ -7,7 +7,7 @@ import { Screen } from './Screen';
 type RecordDetailsProps = {
   kind: 'fuel' | 'service';
   title: string;
-  date: string;
+  date: string | null;
   cost: number;
   fields: { label: string; value: string }[];
   onEdit: () => void;

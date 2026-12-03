@@ -2,14 +2,29 @@ import { executeQuery, executeRun } from '../../../infrastructure/db/database';
 import { createId } from '../../../shared/utils/id';
 import { FuelLog, FuelLogInput } from '../domain/types';
 
-const mapRow = (row: any): FuelLog => ({
+type FuelRow = {
+  id: string;
+  date: string;
+  mileage: number | null;
+  fuel_amount: number;
+  fuel_cost: number;
+  fuel_type: FuelLog['fuelType'];
+  reported_efficiency: number | null;
+  meter_efficiency: number | null;
+  unit_price: number | null;
+  created_at: string;
+};
+
+const mapRow = (row: FuelRow): FuelLog => ({
   id: row.id,
   date: row.date,
   mileage: row.mileage,
   fuelAmount: row.fuel_amount,
   fuelCost: row.fuel_cost,
   fuelType: row.fuel_type,
-  fuelEfficiency: row.fuel_efficiency,
+  reportedEfficiency: row.reported_efficiency,
+  meterEfficiency: row.meter_efficiency,
+  unitPrice: row.unit_price,
   createdAt: row.created_at,
 });
 
@@ -18,8 +33,7 @@ const getPreviousMileage = async (mileage: number) => {
     `SELECT mileage FROM fuel_logs WHERE mileage < ? ORDER BY mileage DESC LIMIT 1;`,
     [mileage],
   );
-  if (rows.length === 0) return null;
-  return rows[0].mileage;
+  return rows[0]?.mileage ?? null;
 };
 
 const calculateEfficiency = (previousMileage: number | null, currentMileage: number, fuelAmount: number) => {
@@ -31,23 +45,20 @@ const calculateEfficiency = (previousMileage: number | null, currentMileage: num
 
 export const FuelRepository = {
   async list(): Promise<FuelLog[]> {
-    const rows = await executeQuery<any>(`SELECT * FROM fuel_logs ORDER BY date DESC, created_at DESC;`);
+    const rows = await executeQuery<FuelRow>(`SELECT * FROM fuel_logs ORDER BY date DESC, created_at DESC;`);
     const logs = rows.map(mapRow);
-    if (logs.length === 0) return logs;
-    const sorted = [...logs].sort((a, b) => a.mileage - b.mileage);
+    const sorted = logs
+      .filter((log): log is FuelLog & { mileage: number } => log.mileage !== null)
+      .sort((a, b) => a.mileage - b.mileage);
     const efficiencyMap = new Map<string, number | null>();
-    let previous: FuelLog | null = null;
-    for (const log of sorted) {
-      if (!previous) {
-        efficiencyMap.set(log.id, null);
-      } else {
-        const distance = log.mileage - previous.mileage;
-        const value = distance > 0 && log.fuelAmount > 0 ? Number((distance / log.fuelAmount).toFixed(2)) : null;
-        efficiencyMap.set(log.id, value);
-      }
-      previous = log;
-    }
-    return logs.map((log) => ({ ...log, fuelEfficiency: efficiencyMap.get(log.id) ?? null }));
+    sorted.forEach((log, index) => {
+      const previousMileage = sorted[index - 1]?.mileage ?? null;
+      efficiencyMap.set(log.id, calculateEfficiency(previousMileage, log.mileage, log.fuelAmount));
+    });
+    return logs.map((log) => ({
+      ...log,
+      fuelEfficiency: log.reportedEfficiency ?? efficiencyMap.get(log.id) ?? null,
+    }));
   },
 
   async get(id: string): Promise<FuelLog | null> {
@@ -58,8 +69,9 @@ export const FuelRepository = {
   async create(input: FuelLogInput): Promise<FuelLog> {
     const id = createId();
     const createdAt = new Date().toISOString();
-    const previousMileage = await getPreviousMileage(input.mileage);
-    const fuelEfficiency = calculateEfficiency(previousMileage, input.mileage, input.fuelAmount);
+    const fuelEfficiency = input.mileage === null
+      ? null
+      : calculateEfficiency(await getPreviousMileage(input.mileage), input.mileage, input.fuelAmount);
     await executeRun(
       `INSERT INTO fuel_logs (id, date, mileage, fuel_amount, fuel_cost, fuel_type, fuel_efficiency, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
@@ -83,8 +95,9 @@ export const FuelRepository = {
   },
 
   async update(id: string, input: FuelLogInput): Promise<FuelLog> {
-    const previousMileage = await getPreviousMileage(input.mileage);
-    const fuelEfficiency = calculateEfficiency(previousMileage, input.mileage, input.fuelAmount);
+    const fuelEfficiency = input.mileage === null
+      ? null
+      : calculateEfficiency(await getPreviousMileage(input.mileage), input.mileage, input.fuelAmount);
     await executeRun(
       `UPDATE fuel_logs
        SET date = ?, mileage = ?, fuel_amount = ?, fuel_cost = ?, fuel_type = ?, fuel_efficiency = ?
