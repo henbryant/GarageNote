@@ -1,5 +1,5 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GarageHomeScreen } from '../../features/dashboard/ui/GarageHomeScreen';
 import { LogsHomeScreen } from '../../features/fuel/ui/LogsHomeScreen';
 import { ExpirationHomeScreen } from '../../features/expiration/ui/ExpirationHomeScreen';
@@ -9,6 +9,8 @@ import { colors } from '../../shared/theme';
 import { MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
+const isIOS = Platform.OS === 'ios';
+const iconSize = isIOS ? 23 : 21;
 
 const icons: Record<keyof MainTabParamList, IconName> = {
   HomeTab: 'home',
@@ -28,7 +30,7 @@ export const MainTabs = () => (
       tabBarItemStyle: styles.item,
       tabBarIcon: ({ focused, color }) => (
         <View style={[styles.icon, focused && styles.active]}>
-          <Icon name={icons[route.name]} color={color} size={21} />
+          <Icon name={icons[route.name]} color={color} size={iconSize} />
         </View>
       ),
     })}
@@ -43,7 +45,7 @@ export const MainTabs = () => (
 const styles = StyleSheet.create({
   bar: { backgroundColor: colors.surface, borderTopColor: colors.line },
   item: { paddingVertical: 3 },
-  label: { fontSize: 11, fontWeight: '700' },
-  icon: { width: 42, height: 25, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  label: { fontSize: isIOS ? 13 : 11, fontWeight: '700' },
+  icon: { width: 42, height: iconSize + 4, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   active: { backgroundColor: colors.soft },
 });

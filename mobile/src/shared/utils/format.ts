@@ -3,6 +3,7 @@ import { isDateOnly } from './date';
 const numberFormat = new Intl.NumberFormat('ja-JP');
 
 export const formatNumber = (value: number) => numberFormat.format(value);
+export const formatMileage = (value: number | null) => value === null ? null : `${formatNumber(value)} km`;
 export const formatYen = (value: number) => `¥${formatNumber(value)}`;
 
 export const formatDate = (date: string | null) => {

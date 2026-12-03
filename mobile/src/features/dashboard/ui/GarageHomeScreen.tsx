@@ -8,7 +8,7 @@ import { useAnalyticsStore } from '../../../app/store/useAnalyticsStore';
 import { useExpirationStore } from '../../../app/store/useExpirationStore';
 import { useFuelStore } from '../../../app/store/useFuelStore';
 import { useMaintenanceStore } from '../../../app/store/useMaintenanceStore';
-import { Button, EmptyState, IconTile } from '../../../shared/components/Controls';
+import { EmptyState, IconTile } from '../../../shared/components/Controls';
 import { Icon } from '../../../shared/components/Icon';
 import { Screen } from '../../../shared/components/Screen';
 import { colors, ui } from '../../../shared/theme';
@@ -16,7 +16,8 @@ import { isDateOnly, localDateString } from '../../../shared/utils/date';
 import { formatDate, formatYen } from '../../../shared/utils/format';
 import { DeadlineBadge } from '../../expiration/ui/DeadlineBadge';
 import { expirationTypes } from '../../expiration/ui/expirationPresentation';
-import { compareLogs, LogRow } from '../../fuel/ui/LogRow';
+import { compareLogs, LogRow, recordKey } from '../../fuel/ui/LogRow';
+import { RecordActions } from '../../fuel/ui/RecordActions';
 
 const garageHero = require('../../../../assets/garage-hero.jpg');
 
@@ -51,7 +52,7 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
   const recent = [...fuel, ...maintenance].sort(compareLogs).slice(0, 3);
 
   return (
-    <Screen edges="tab">
+    <Screen edges="tab" footer={<RecordActions navigation={stack} />}>
       <View style={ui.row}>
         <View style={styles.brandIcon}><Icon name="car" color={colors.lime} /></View>
         <Text accessibilityRole="header" style={[ui.title, ui.grow]}>GarageNote</Text>
@@ -81,11 +82,6 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
           <View style={styles.heroArrow}><Icon name="arrow" size={19} /></View>
         </View>
       </Pressable>
-
-      <View style={[ui.row, styles.actions]}>
-        <View style={ui.grow}><Button icon="fuel" label="給油を記録" onPress={() => stack.navigate('FuelLogCreate')} /></View>
-        <View style={ui.grow}><Button icon="service" label="整備を記録" variant="secondary" onPress={() => stack.navigate('MaintenanceLogCreate')} /></View>
-      </View>
 
       <View style={styles.group}>
         <Text accessibilityRole="header" style={ui.section}>直近の期限</Text>
@@ -117,7 +113,7 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
           </Pressable>
         </View>
         {recent.length ? recent.map((item) => (
-          <LogRow key={`${'fuelAmount' in item ? 'fuel' : 'service'}-${item.id}`} item={item} navigation={stack} />
+          <LogRow key={recordKey(item)} item={item} navigation={stack} />
         )) : <EmptyState icon="logs" title="記録はまだありません" description="給油や整備を記録すると、ここに表示されます。" />}
       </View>
     </Screen>
@@ -133,7 +129,6 @@ const styles = StyleSheet.create({
   heroLabel: { color: '#D9E6CD', fontSize: 13, fontWeight: '700' },
   heroAmount: { color: '#FFFFFF' },
   heroArrow: { backgroundColor: colors.lime, width: 39, height: 39, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  actions: { alignItems: 'stretch' },
   group: { gap: 8 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   moreText: { color: colors.olive, fontWeight: '700', fontSize: 13 },
