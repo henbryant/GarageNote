@@ -5,15 +5,16 @@ import { useFuelStore } from '../../../app/store/useFuelStore';
 import { useMaintenanceStore } from '../../../app/store/useMaintenanceStore';
 import { RootStackParamList } from '../../../app/navigation/types';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Button, EmptyState, PageTitle, Segments } from '../../../shared/components/Controls';
+import { EmptyState, PageTitle, Segments } from '../../../shared/components/Controls';
 import { Screen } from '../../../shared/components/Screen';
 import { ui } from '../../../shared/theme';
-import { compareLogs, LogRow } from './LogRow';
+import { compareLogs, LogRow, recordKey } from './LogRow';
+import { RecordActions } from './RecordActions';
 
 const filters = [
   { value: 'all', label: 'すべて' },
-  { value: 'fuel', label: '給油' },
-  { value: 'service', label: '整備' },
+  { value: 'fuel', label: '給油', icon: 'fuel', tone: 'fuel' },
+  { value: 'service', label: '整備', icon: 'service', tone: 'service' },
 ] as const;
 
 export const LogsHomeScreen = () => {
@@ -35,20 +36,17 @@ export const LogsHomeScreen = () => {
   );
 
   return (
-    <Screen edges="tab" scroll={false}>
+    <Screen edges="tab" scroll={false} footer={<RecordActions navigation={navigation} />}>
       <FlatList
+        style={styles.scroll}
         contentContainerStyle={[ui.page, styles.list]}
         data={logs}
-        keyExtractor={(item) => `${'fuelAmount' in item ? 'fuel' : 'service'}-${item.id}`}
+        keyExtractor={recordKey}
         renderItem={({ item }) => <LogRow item={item} navigation={navigation} compact />}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={
           <View style={styles.header}>
             <PageTitle title="記録" />
-            <View style={ui.row}>
-              <View style={ui.grow}><Button icon="plus" label="給油を追加" onPress={() => navigation.navigate('FuelLogCreate')} /></View>
-              <View style={ui.grow}><Button icon="plus" label="整備を追加" variant="secondary" onPress={() => navigation.navigate('MaintenanceLogCreate')} /></View>
-            </View>
             <Segments options={filters} selected={filter} onSelect={setFilter} />
           </View>
         }
@@ -59,6 +57,7 @@ export const LogsHomeScreen = () => {
 };
 
 const styles = StyleSheet.create({
+  scroll: { flex: 1 },
   list: { gap: 0 },
   header: { gap: 13, marginBottom: 12 },
   separator: { height: 4 },

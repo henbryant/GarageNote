@@ -5,14 +5,18 @@ import {
   getNotificationPermission,
   scheduleExpirationNotification,
 } from '../../infrastructure/notifications/notifications';
+import { executeQuery, executeRun } from '../../infrastructure/db/database';
+import { isFuelType, type FuelType, type FuelUnit } from '../../features/fuel/domain/types';
 import { ExpirationType } from '../../features/expiration/domain/types';
 
-type FuelUnit = 'kmPerL' | 'lPer100km';
 type PermissionStatus = 'granted' | 'denied' | 'undetermined';
 
 type SettingsState = {
   notificationsEnabled: boolean;
   fuelUnit: FuelUnit;
+  defaultFuelType: FuelType;
+  loadDefaultFuelType: () => Promise<void>;
+  setDefaultFuelType: (type: FuelType) => Promise<void>;
   permissionStatus: PermissionStatus;
   setNotificationsEnabled: (enabled: boolean) => Promise<void>;
   setFuelUnit: (unit: FuelUnit) => void;
@@ -25,9 +29,32 @@ const labels: Record<ExpirationType, string> = {
   tireReplacement: 'タイヤ交換',
 };
 
+const defaultFuelTypeKey = 'defaultFuelType';
+let pendingFuelTypeWrite = Promise.resolve();
+
 export const useSettingsStore = create<SettingsState>((set) => ({
   notificationsEnabled: true,
   fuelUnit: 'kmPerL',
+  defaultFuelType: 'regular',
+  loadDefaultFuelType: async () => {
+    const [setting] = await executeQuery<{ value: string }>(
+      'SELECT value FROM app_settings WHERE key = ?;',
+      [defaultFuelTypeKey],
+    );
+    if (setting && isFuelType(setting.value)) set({ defaultFuelType: setting.value });
+  },
+  setDefaultFuelType: (defaultFuelType) => {
+    // 連続で選択しても、タップした順に保存する。
+    const update = pendingFuelTypeWrite.then(async () => {
+      await executeRun(
+        'INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value;',
+        [defaultFuelTypeKey, defaultFuelType],
+      );
+      set({ defaultFuelType });
+    });
+    pendingFuelTypeWrite = update.catch(() => {}); // 失敗は呼び出し元へ返し、次の保存は続ける。
+    return update;
+  },
   permissionStatus: 'undetermined',
   setNotificationsEnabled: async (enabled) => {
     // 権限がない場合はONにできない

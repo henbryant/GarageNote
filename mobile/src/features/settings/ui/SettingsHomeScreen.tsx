@@ -2,8 +2,9 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../app/navigation/types';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
-import { AppState, Linking, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, AppState, Linking, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSettingsStore } from '../../../app/store/useSettingsStore';
+import { fuelOptions } from '../../fuel/ui/fuelLabels';
 import { Button, IconTile, Segments } from '../../../shared/components/Controls';
 import { Screen } from '../../../shared/components/Screen';
 import { colors, ui } from '../../../shared/theme';
@@ -14,8 +15,10 @@ const fuelUnits = [
 ] as const;
 
 export const SettingsHomeScreen = ({ navigation }: NativeStackScreenProps<RootStackParamList, 'Settings'>) => {
-  const { notificationsEnabled, fuelUnit, permissionStatus, setFuelUnit, setNotificationsEnabled, refreshPermissionStatus } =
-    useSettingsStore();
+  const {
+    notificationsEnabled, fuelUnit, permissionStatus, setFuelUnit, setNotificationsEnabled,
+    refreshPermissionStatus, defaultFuelType, setDefaultFuelType,
+  } = useSettingsStore();
 
   useFocusEffect(useCallback(() => {
     void refreshPermissionStatus();
@@ -49,6 +52,18 @@ export const SettingsHomeScreen = ({ navigation }: NativeStackScreenProps<RootSt
             <Button label="端末設定を開く" variant="secondary" onPress={() => void Linking.openSettings()} />
           </View>
         )}
+      </View>
+
+      <View style={[ui.card, styles.card]}>
+        <Text accessibilityRole="header" style={ui.section}>既定の燃料種別</Text>
+        <Segments
+          options={fuelOptions}
+          selected={defaultFuelType}
+          onSelect={(type) => void setDefaultFuelType(type).catch(() => {
+            Alert.alert('設定を保存できませんでした', 'もう一度お試しください。');
+          })}
+        />
+        <Text style={ui.muted}>給油を新しく記録するときの初期値です。</Text>
       </View>
 
       <View style={[ui.card, styles.card]}>

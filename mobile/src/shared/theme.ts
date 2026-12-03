@@ -9,10 +9,11 @@ export const colors = {
   olive: '#3D532E',
   soft: '#EAF0E0',
   lime: '#DDF594',
-  fuel: '#235A8C',
-  fuelSoft: '#DEEDFC',
+  fuel: '#547036',
+  fuelTint: '#DEE8C5',
   service: '#884014',
-  serviceSoft: '#FCE6D5',
+  serviceTint: '#F8D3B8',
+  serviceInk: '#6E330F',
   danger: '#A02D28',
   dangerSoft: '#FCEAE6',
   warning: '#795017',
@@ -20,7 +21,7 @@ export const colors = {
 };
 
 export const ui = StyleSheet.create({
-  page: { width: '100%', maxWidth: 620, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28, gap: 18 },
+  page: { width: '100%', paddingHorizontal: 12, paddingTop: 14, paddingBottom: 28, gap: 18 },
   title: { color: colors.ink, fontSize: 32, fontWeight: '800', letterSpacing: -1 },
   section: { color: colors.ink, fontSize: 20, fontWeight: '800' },
   label: { color: colors.ink, fontSize: 15, fontWeight: '700' },

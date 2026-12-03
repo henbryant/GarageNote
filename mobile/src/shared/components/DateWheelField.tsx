@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   FlatList, Keyboard, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
@@ -29,6 +29,8 @@ const DateWheel = ({ unit, first, count, value, rowHeight, onChange }: {
   const list = useRef<FlatList<number>>(null);
   const initialIndex = useRef(value - first);
   const current = useRef(value);
+  const options = useMemo(() => Array.from({ length: count }, (_, index) => first + index), [count, first]);
+  const clampOption = (next: number) => Math.max(first, Math.min(first + count - 1, next));
 
   const select = (next: number) => {
     if (current.current === next) return;
@@ -37,7 +39,7 @@ const DateWheel = ({ unit, first, count, value, rowHeight, onChange }: {
   };
 
   const moveTo = (next: number) => {
-    const bounded = Math.max(first, Math.min(first + count - 1, next));
+    const bounded = clampOption(next);
     list.current?.scrollToOffset({ offset: (bounded - first) * rowHeight, animated: false });
     select(bounded);
   };
@@ -58,7 +60,7 @@ const DateWheel = ({ unit, first, count, value, rowHeight, onChange }: {
       />
       <FlatList
         ref={list}
-        data={Array.from({ length: count }, (_, index) => first + index)}
+        data={options}
         keyExtractor={String}
         style={{ height: rowHeight * 3 }}
         contentContainerStyle={{ paddingVertical: rowHeight }}
@@ -74,8 +76,8 @@ const DateWheel = ({ unit, first, count, value, rowHeight, onChange }: {
           </Pressable>
         )}
         onScroll={({ nativeEvent }) => {
-          const index = Math.max(0, Math.min(count - 1, Math.round(nativeEvent.contentOffset.y / rowHeight)));
-          select(first + index);
+          const index = Math.round(nativeEvent.contentOffset.y / rowHeight);
+          select(clampOption(first + index));
         }}
         scrollEventThrottle={16}
         snapToInterval={rowHeight}
@@ -103,6 +105,7 @@ const DateWheelDialog = ({ initialDate, onClose, onChange, onClear }: {
   const firstYear = Math.min(thisYear - 100, initial.year);
   const lastYear = Math.max(thisYear + 10, initial.year);
   const dayCount = daysInMonth(draft.year, draft.month);
+  // 短い月を通過しても希望日を保持し、表示と確定時だけ月末に丸める。
   const day = Math.min(draft.day, dayCount);
 
   const changePart = (part: keyof DateParts, value: number) => {
@@ -139,17 +142,18 @@ const DateWheelDialog = ({ initialDate, onClose, onChange, onClear }: {
   );
 };
 
-export const DateWheelField = ({ value, onChange, onClear }: {
+export const DateWheelField = ({ value, onChange, onClear, fieldLabel }: {
   value: string | null;
   onChange: (date: string) => void;
   onClear?: () => void;
+  fieldLabel?: string;
 }) => {
   const [open, setOpen] = useState(false);
   const label = value ? formatDate(value) : '未設定';
   const isToday = value === localDateString();
   return (
     <View style={styles.field}>
-      <Text style={ui.label}>{onClear ? '日付（任意）' : '日付'}</Text>
+      <Text style={ui.label}>{fieldLabel ?? (onClear ? '日付（任意）' : '日付')}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`日付を選択、${isToday ? '今日、' : ''}${label}`}

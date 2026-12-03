@@ -1,4 +1,4 @@
-export const schemaVersion = 3;
+export const schemaVersion = 4;
 
 export const migrations: Record<number, string[]> = {
   1: [
@@ -76,5 +76,11 @@ export const migrations: Record<number, string[]> = {
   ],
   3: [
     `ALTER TABLE vehicles ADD COLUMN photo_uri TEXT;`,
+  ],
+  4: [
+    `CREATE TABLE app_settings (
+      key TEXT PRIMARY KEY NOT NULL,
+      value TEXT NOT NULL
+    );`,
   ],
 };

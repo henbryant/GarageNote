@@ -5,7 +5,7 @@ import { useMaintenanceStore } from '../../../app/store/useMaintenanceStore';
 import { EmptyState } from '../../../shared/components/Controls';
 import { RecordDetails } from '../../../shared/components/RecordDetails';
 import { Screen } from '../../../shared/components/Screen';
-import { formatNumber } from '../../../shared/utils/format';
+import { formatMileage } from '../../../shared/utils/format';
 
 export const MaintenanceLogDetailScreen = ({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'MaintenanceLogDetail'>) => {
   const { id } = route.params;
@@ -20,7 +20,7 @@ export const MaintenanceLogDetailScreen = ({ navigation, route }: NativeStackScr
     return <Screen><EmptyState icon="service" title={loading ? '読み込み中…' : '整備記録が見つかりません'} /></Screen>;
   }
 
-  const fields = [{ label: '走行距離', value: item.mileage === null ? '未記録' : `${formatNumber(item.mileage)} km` }];
+  const fields = [{ label: '走行距離', value: formatMileage(item.mileage) ?? '未記録' }];
   if (item.memo) fields.push({ label: 'メモ', value: item.memo });
   if (item.photoUri) fields.push({ label: '写真 URI', value: item.photoUri });
 

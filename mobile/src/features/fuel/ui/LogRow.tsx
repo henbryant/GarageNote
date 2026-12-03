@@ -4,12 +4,15 @@ import { RootStackParamList } from '../../../app/navigation/types';
 import { IconTile } from '../../../shared/components/Controls';
 import { Icon } from '../../../shared/components/Icon';
 import { colors, ui } from '../../../shared/theme';
-import { formatDate, formatNumber, formatYen } from '../../../shared/utils/format';
+import { formatDate, formatMileage, formatNumber, formatYen } from '../../../shared/utils/format';
 import { FuelLog } from '../domain/types';
 import { MaintenanceLog } from '../../maintenance/domain/types';
-import { fuelLabels } from './fuelLabels';
+import { useSettingsStore } from '../../../app/store/useSettingsStore';
+import { describeFuelEfficiency } from './fuelEfficiency';
 
 export type RecordItem = FuelLog | MaintenanceLog;
+
+export const recordKey = (item: RecordItem) => `${'fuelAmount' in item ? 'fuel' : 'service'}-${item.id}`;
 
 export const compareLogs = (a: RecordItem, b: RecordItem) =>
   (b.date ?? '').localeCompare(a.date ?? '') || b.createdAt.localeCompare(a.createdAt);
@@ -20,18 +23,19 @@ export const LogRow = ({ item, navigation, compact = false }: {
   compact?: boolean;
 }) => {
   const isFuel = 'fuelAmount' in item;
-  const name = isFuel ? fuelLabels[item.fuelType] : item.maintenanceType;
-  const mileage = item.mileage === null ? null : `${formatNumber(item.mileage)} km`;
+  const fuelUnit = useSettingsStore((state) => state.fuelUnit);
+  const name = isFuel ? describeFuelEfficiency(item, fuelUnit).title : item.maintenanceType;
+  const mileage = formatMileage(item.mileage);
   const metrics = [isFuel ? `${formatNumber(item.fuelAmount)} L` : null, mileage].filter(Boolean).join(' · ');
   const amount = formatYen(isFuel ? item.fuelCost : item.cost);
   const tone = isFuel ? 'fuel' : 'service';
-  const category = isFuel ? '給油' : '整備';
   const date = formatDate(item.date);
-  const categoryColor = isFuel ? colors.fuelSoft : colors.serviceSoft;
+  const metadata = metrics && compact ? `${date} · ${metrics}` : date;
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={[isFuel ? '給油' : '整備', name, date, metrics, amount].filter(Boolean).join('、')}
       onPress={() => isFuel
         ? navigation.navigate('FuelLogDetail', { id: item.id })
         : navigation.navigate('MaintenanceLogDetail', { id: item.id })}
@@ -39,21 +43,9 @@ export const LogRow = ({ item, navigation, compact = false }: {
     >
       <IconTile icon={tone} tone={tone} />
       <View style={ui.grow}>
-        {compact ? (
-          <>
-            <View style={styles.heading}>
-              <Text style={[styles.category, { color: colors[tone], backgroundColor: categoryColor }]}>{category}</Text>
-              <Text style={[ui.label, styles.name]}>{name}</Text>
-            </View>
-            <Text style={ui.muted}>{metrics ? `${date} · ${metrics}` : date}</Text>
-          </>
-        ) : (
-          <>
-            <Text style={ui.label}>{name}</Text>
-            <Text style={ui.muted}>{date}</Text>
-            {metrics ? <Text style={ui.muted}>{metrics}</Text> : null}
-          </>
-        )}
+        <Text style={ui.label}>{name}</Text>
+        <Text style={ui.muted}>{metadata}</Text>
+        {!compact && metrics ? <Text style={ui.muted}>{metrics}</Text> : null}
       </View>
       <Text style={[ui.label, styles.amount]}>{amount}</Text>
       <Icon name="right" color={colors.muted} size={15} />
@@ -64,8 +56,5 @@ export const LogRow = ({ item, navigation, compact = false }: {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 13 },
   compact: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 14, gap: 8 },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { flexShrink: 1 },
-  category: { fontSize: 11, fontWeight: '800', borderRadius: 5, overflow: 'hidden', paddingHorizontal: 4, paddingVertical: 2 },
   amount: { flexShrink: 1, textAlign: 'right', fontVariant: ['tabular-nums'] },
 });

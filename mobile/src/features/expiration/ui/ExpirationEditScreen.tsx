@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { RootStackParamList } from '../../../app/navigation/types';
 import { useExpirationStore } from '../../../app/store/useExpirationStore';
-import { Field, Segments } from '../../../shared/components/Controls';
+import { Segments } from '../../../shared/components/Controls';
+import { DateWheelField } from '../../../shared/components/DateWheelField';
 import { RecordForm } from '../../../shared/components/RecordForm';
 import { ui } from '../../../shared/theme';
 import { isDateOnly } from '../../../shared/utils/date';
@@ -14,16 +15,16 @@ export const ExpirationEditScreen = ({ navigation, route }: NativeStackScreenPro
   const { items, load, upsert } = useExpirationStore();
   const [type, setType] = useState<ExpirationType>(route.params?.type ?? 'vehicleInspection');
   const [drafts, setDrafts] = useState<Partial<Record<ExpirationType, string>>>({});
-  const date = drafts[type] ?? items.find((item) => item.type === type)?.expirationDate ?? '';
+  const date = drafts[type] ?? items.find((item) => item.type === type)?.expirationDate ?? null;
 
   useEffect(() => { void load(); }, [load]);
 
   const onSave = async () => {
-    if (!isDateOnly(date.trim())) {
-      Alert.alert('期限日を確認してください', 'YYYY-MM-DD 形式で入力してください。');
+    if (!date || !isDateOnly(date)) {
+      Alert.alert('期限日を確認してください', 'ホイールから期限日を選択してください。');
       return false;
     }
-    await upsert(type, date.trim());
+    await upsert(type, date);
     return true;
   };
 
@@ -33,11 +34,10 @@ export const ExpirationEditScreen = ({ navigation, route }: NativeStackScreenPro
         <Text style={ui.label}>期限の種類</Text>
         <Segments options={expirationTypes} selected={type} onSelect={setType} />
       </View>
-      <Field
-        label="期限日"
-        placeholder="YYYY-MM-DD"
+      <DateWheelField
+        fieldLabel="期限日"
         value={date}
-        onChangeText={(value) => setDrafts((current) => ({ ...current, [type]: value }))}
+        onChange={(value) => setDrafts((current) => ({ ...current, [type]: value }))}
       />
     </RecordForm>
   );

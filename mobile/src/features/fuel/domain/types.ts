@@ -1,4 +1,8 @@
-export type FuelType = 'regular' | 'premium' | 'diesel';
+export const fuelTypes = ['regular', 'premium', 'diesel'] as const;
+export type FuelType = (typeof fuelTypes)[number];
+export type FuelUnit = 'kmPerL' | 'lPer100km';
+
+export const isFuelType = (value: string): value is FuelType => fuelTypes.some((type) => type === value);
 
 export type FuelLog = {
   id: string;

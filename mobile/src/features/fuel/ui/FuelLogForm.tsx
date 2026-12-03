@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
+import { useSettingsStore } from '../../../app/store/useSettingsStore';
 import { Field, Segments } from '../../../shared/components/Controls';
 import { DateWheelField } from '../../../shared/components/DateWheelField';
 import { RecordForm } from '../../../shared/components/RecordForm';
 import { ui } from '../../../shared/theme';
 import { isDateOnly, localDateString } from '../../../shared/utils/date';
 import { FuelLog, FuelLogInput, FuelType } from '../domain/types';
-import { fuelLabels } from './fuelLabels';
-
-const fuelTypes = (Object.keys(fuelLabels) as FuelType[]).map((value) => ({ value, label: fuelLabels[value] }));
+import { fuelOptions } from './fuelLabels';
 
 export const FuelLogForm = ({ item, save, onSaved }: {
   item?: FuelLog;
@@ -19,7 +18,7 @@ export const FuelLogForm = ({ item, save, onSaved }: {
   const [mileage, setMileage] = useState(item?.mileage == null ? '' : String(item.mileage));
   const [fuelAmount, setFuelAmount] = useState(item ? String(item.fuelAmount) : '');
   const [fuelCost, setFuelCost] = useState(item ? String(item.fuelCost) : '');
-  const [fuelType, setFuelType] = useState<FuelType>(item?.fuelType ?? 'regular');
+  const [fuelType, setFuelType] = useState<FuelType>(() => item?.fuelType ?? useSettingsStore.getState().defaultFuelType);
 
   const onSave = async () => {
     const mileageValue = mileage.trim() ? Number(mileage) : null;
@@ -43,7 +42,7 @@ export const FuelLogForm = ({ item, save, onSaved }: {
       <DateWheelField value={date} onChange={setDate} />
       <View style={{ gap: 7 }}>
         <Text style={ui.label}>燃料種別</Text>
-        <Segments options={fuelTypes} selected={fuelType} onSelect={setFuelType} />
+        <Segments options={fuelOptions} selected={fuelType} onSelect={setFuelType} />
       </View>
       <Field label="走行距離 (km・任意)" placeholder="例 42500" value={mileage} onChangeText={setMileage} keyboardType="decimal-pad" />
       <Field label="給油量 (L)" placeholder="例 35.5" value={fuelAmount} onChangeText={setFuelAmount} keyboardType="decimal-pad" />
