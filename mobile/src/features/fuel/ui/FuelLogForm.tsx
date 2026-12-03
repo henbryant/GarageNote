@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { Field, Segments } from '../../../shared/components/Controls';
+import { DateWheelField } from '../../../shared/components/DateWheelField';
 import { RecordForm } from '../../../shared/components/RecordForm';
 import { ui } from '../../../shared/theme';
 import { isDateOnly, localDateString } from '../../../shared/utils/date';
@@ -24,8 +25,8 @@ export const FuelLogForm = ({ item, save, onSaved }: {
     const mileageValue = mileage.trim() ? Number(mileage) : null;
     const fuelAmountValue = Number(fuelAmount);
     const fuelCostValue = Number(fuelCost);
-    if (!isDateOnly(date.trim())) {
-      Alert.alert('日付を確認してください', 'YYYY-MM-DD 形式で入力してください。');
+    if (!isDateOnly(date)) {
+      Alert.alert('日付を確認してください', '給油日を選び直してください。');
       return false;
     }
     if ((mileageValue !== null && (!Number.isFinite(mileageValue) || mileageValue <= 0)) ||
@@ -33,13 +34,13 @@ export const FuelLogForm = ({ item, save, onSaved }: {
       Alert.alert('入力を確認してください', '給油量と金額には正の数を入力してください。走行距離は空欄でも保存できます。');
       return false;
     }
-    await save({ date: date.trim(), mileage: mileageValue, fuelAmount: fuelAmountValue, fuelCost: fuelCostValue, fuelType });
+    await save({ date, mileage: mileageValue, fuelAmount: fuelAmountValue, fuelCost: fuelCostValue, fuelType });
     return true;
   };
 
   return (
     <RecordForm onSave={onSave} onSaved={onSaved}>
-      <Field label="日付" placeholder="YYYY-MM-DD" value={date} onChangeText={setDate} />
+      <DateWheelField value={date} onChange={setDate} />
       <View style={{ gap: 7 }}>
         <Text style={ui.label}>燃料種別</Text>
         <Segments options={fuelTypes} selected={fuelType} onSelect={setFuelType} />

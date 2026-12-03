@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { Field } from '../../../shared/components/Controls';
+import { DateWheelField } from '../../../shared/components/DateWheelField';
 import { RecordForm } from '../../../shared/components/RecordForm';
 import { isDateOnly, localDateString } from '../../../shared/utils/date';
 import { MaintenanceLog, MaintenanceLogInput } from '../domain/types';
@@ -20,8 +21,8 @@ export const MaintenanceLogForm = ({ item, save, onSaved }: {
   const onSave = async () => {
     const mileageValue = mileage.trim() ? Number(mileage) : null;
     const costValue = Number(cost);
-    if (date?.trim() && !isDateOnly(date.trim())) {
-      Alert.alert('日付を確認してください', 'YYYY-MM-DD 形式で入力してください。');
+    if (date && !isDateOnly(date)) {
+      Alert.alert('日付を確認してください', '整備日を選び直してください。');
       return false;
     }
     if (!maintenanceType.trim() || !cost.trim() || !Number.isFinite(costValue) || costValue < 0 ||
@@ -30,7 +31,7 @@ export const MaintenanceLogForm = ({ item, save, onSaved }: {
       return false;
     }
     await save({
-      date: date?.trim() || null,
+      date,
       maintenanceType: maintenanceType.trim(),
       mileage: mileageValue,
       cost: costValue,
@@ -42,7 +43,7 @@ export const MaintenanceLogForm = ({ item, save, onSaved }: {
 
   return (
     <RecordForm onSave={onSave} onSaved={onSaved}>
-      <Field label="日付（任意）" placeholder="YYYY-MM-DD" value={date ?? ''} onChangeText={setDate} />
+      <DateWheelField value={date} onChange={setDate} onClear={() => setDate(null)} />
       <Field label="整備内容" placeholder="例 オイル交換" value={maintenanceType} onChangeText={setMaintenanceType} />
       <Field label="走行距離 (km・任意)" placeholder="例 42500" value={mileage} onChangeText={setMileage} keyboardType="decimal-pad" />
       <Field label="金額 (円)" placeholder="例 8000" value={cost} onChangeText={setCost} keyboardType="decimal-pad" />
