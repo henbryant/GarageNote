@@ -9,15 +9,17 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 export const LogsHomeScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const fuelStore = useFuelStore();
-  const maintenanceStore = useMaintenanceStore();
+  const fuelItems = useFuelStore((state) => state.items);
+  const loadFuel = useFuelStore((state) => state.load);
+  const maintenanceItems = useMaintenanceStore((state) => state.items);
+  const loadMaintenance = useMaintenanceStore((state) => state.load);
 
   useFocusEffect(
     useCallback(() => {
       // 画面表示時に最新の一覧を取得
-      fuelStore.load();
-      maintenanceStore.load();
-    }, [fuelStore, maintenanceStore]),
+      void loadFuel();
+      void loadMaintenance();
+    }, [loadFuel, loadMaintenance]),
   );
 
   return (
@@ -29,11 +31,11 @@ export const LogsHomeScreen = () => {
             <Text style={styles.link}>追加</Text>
           </TouchableOpacity>
         </View>
-        {fuelStore.items.length === 0 ? (
+        {fuelItems.length === 0 ? (
           <Text style={styles.empty}>給油記録がありません</Text>
         ) : (
           <FlatList
-            data={fuelStore.items}
+            data={fuelItems}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <TouchableOpacity onPress={() => navigation.navigate('FuelLogDetail', { id: item.id })}>
@@ -56,11 +58,11 @@ export const LogsHomeScreen = () => {
             <Text style={styles.link}>追加</Text>
           </TouchableOpacity>
         </View>
-        {maintenanceStore.items.length === 0 ? (
+        {maintenanceItems.length === 0 ? (
           <Text style={styles.empty}>整備記録がありません</Text>
         ) : (
           <FlatList
-            data={maintenanceStore.items}
+            data={maintenanceItems}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <TouchableOpacity onPress={() => navigation.navigate('MaintenanceLogDetail', { id: item.id })}>
