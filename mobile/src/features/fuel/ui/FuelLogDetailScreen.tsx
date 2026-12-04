@@ -26,10 +26,11 @@ export const FuelLogDetailScreen = ({ navigation, route }: NativeStackScreenProp
 
   const { title, secondaryReading } = describeFuelEfficiency(item, fuelUnit);
   const fields = [
-    { label: '走行距離', value: formatMileage(item.mileage) ?? '未記録' },
+    { label: '前回の満タン給油からの走行距離', value: formatMileage(item.tripDistance) ?? '未記録' },
     { label: '給油量', value: `${formatNumber(item.fuelAmount)} L` },
     { label: '燃料種別', value: fuelLabels[item.fuelType] },
   ];
+  if (item.mileage !== null) fields.push({ label: '総走行距離', value: `${formatNumber(item.mileage)} km` });
   if (secondaryReading) fields.push({ label: 'メーター燃費', value: secondaryReading });
   if (item.unitPrice != null) fields.push({ label: '単価', value: `${formatNumber(item.unitPrice)} 円/L` });
   return (

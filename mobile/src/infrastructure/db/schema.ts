@@ -1,4 +1,4 @@
-export const schemaVersion = 4;
+export const schemaVersion = 6;
 
 export const migrations: Record<number, string[]> = {
   1: [
@@ -82,5 +82,11 @@ export const migrations: Record<number, string[]> = {
       key TEXT PRIMARY KEY NOT NULL,
       value TEXT NOT NULL
     );`,
+  ],
+  5: [
+    `ALTER TABLE fuel_logs ADD COLUMN is_full_tank INTEGER CHECK (is_full_tank IN (0, 1));`,
+  ],
+  6: [
+    `ALTER TABLE fuel_logs ADD COLUMN trip_distance REAL CHECK (trip_distance > 0);`,
   ],
 };
