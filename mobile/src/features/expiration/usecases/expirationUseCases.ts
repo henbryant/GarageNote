@@ -15,7 +15,6 @@ export const getExpirationByType = async (type: ExpirationType): Promise<Expirat
 export const upsertExpiration = async (
   type: ExpirationType,
   expirationDate: string,
-  options?: { notificationsEnabled?: boolean },
 ): Promise<ExpirationItem> => {
-  return ExpirationRepository.upsert(type, expirationDate, options);
+  return ExpirationRepository.upsert(type, expirationDate);
 };

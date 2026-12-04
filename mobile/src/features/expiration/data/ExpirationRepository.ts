@@ -1,14 +1,7 @@
 import { createId } from '../../../shared/utils/id';
 import { addDays } from '../../../shared/utils/date';
-import { cancelExpirationNotification, scheduleExpirationNotification } from '../../../infrastructure/notifications/notifications';
 import { executeQuery, executeRun } from '../../../infrastructure/db/database';
 import { ExpirationItem, ExpirationType } from '../domain/types';
-
-const labels: Record<ExpirationType, string> = {
-  vehicleInspection: '車検',
-  insurance: '保険',
-  tireReplacement: 'タイヤ交換',
-};
 
 const mapRow = (row: any): ExpirationItem => ({
   id: row.id,
@@ -35,12 +28,10 @@ export const ExpirationRepository = {
   async upsert(
     type: ExpirationType,
     expirationDate: string,
-    options?: { notificationsEnabled?: boolean },
   ): Promise<ExpirationItem> {
     const existing = await ExpirationRepository.getByType(type);
     const reminderDate = getReminderDate(expirationDate);
     const createdAt = new Date().toISOString();
-    const notificationsEnabled = options?.notificationsEnabled ?? true;
 
     if (!existing) {
       const id = createId();
@@ -49,14 +40,6 @@ export const ExpirationRepository = {
          VALUES (?, ?, ?, ?, ?);`,
         [id, type, expirationDate, reminderDate, createdAt],
       );
-      if (notificationsEnabled) {
-        await scheduleExpirationNotification(
-          id,
-          '期限リマインド',
-          reminderDate,
-          `${labels[type]}の期限が近づいています`,
-        );
-      }
       return { id, type, expirationDate, reminderDate, createdAt };
     }
 
@@ -64,16 +47,6 @@ export const ExpirationRepository = {
       `UPDATE expiration_items SET expiration_date = ?, reminder_date = ? WHERE type = ?;`,
       [expirationDate, reminderDate, type],
     );
-
-    await cancelExpirationNotification(existing.id);
-    if (notificationsEnabled) {
-      await scheduleExpirationNotification(
-        existing.id,
-        '期限リマインド',
-        reminderDate,
-        `${labels[type]}の期限が近づいています`,
-      );
-    }
 
     const updated = await ExpirationRepository.getByType(type);
     if (!updated) {

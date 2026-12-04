@@ -2,12 +2,13 @@ import { create } from 'zustand';
 import { ExpirationItem, ExpirationType } from '../../features/expiration/domain/types';
 import { useSettingsStore } from './useSettingsStore';
 import { getExpirationItems, upsertExpiration } from '../../features/expiration/usecases/expirationUseCases';
+import { syncExpirationNotifications } from '../notifications/syncExpirationNotifications';
 
 type ExpirationState = {
   items: ExpirationItem[];
   loading: boolean;
   load: () => Promise<void>;
-  upsert: (type: ExpirationType, expirationDate: string) => Promise<void>;
+  upsert: (type: ExpirationType, expirationDate: string) => Promise<boolean>;
 };
 
 export const useExpirationStore = create<ExpirationState>((set) => ({
@@ -21,10 +22,18 @@ export const useExpirationStore = create<ExpirationState>((set) => ({
   },
   upsert: async (type, expirationDate) => {
     set({ loading: true });
-    // 通知ON/OFFはSettingsの状態に従う
-    const notificationsEnabled = useSettingsStore.getState().notificationsEnabled;
-    await upsertExpiration(type, expirationDate, { notificationsEnabled });
-    const items = await getExpirationItems();
-    set({ items, loading: false });
+    try {
+      const saved = await upsertExpiration(type, expirationDate);
+      set(({ items }) => ({ items: [...items.filter((item) => item.type !== type), saved] }));
+      try {
+        await syncExpirationNotifications(() => useSettingsStore.getState().notificationsEnabled, type);
+        return true;
+      } catch (error) {
+        console.error('Failed to sync the saved expiration notification:', error);
+        return false;
+      }
+    } finally {
+      set({ loading: false });
+    }
   },
 }));
