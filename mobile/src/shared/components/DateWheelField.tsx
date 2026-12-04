@@ -142,15 +142,16 @@ const DateWheelDialog = ({ initialDate, onClose, onChange, onClear }: {
   );
 };
 
-export const DateWheelField = ({ value, onChange, onClear, fieldLabel }: {
+export const DateWheelField = ({ value, onChange, onClear, fieldLabel, showToday = true }: {
   value: string | null;
   onChange: (date: string) => void;
   onClear?: () => void;
   fieldLabel?: string;
+  showToday?: boolean;
 }) => {
   const [open, setOpen] = useState(false);
   const label = value ? formatDate(value) : '未設定';
-  const isToday = value === localDateString();
+  const isToday = showToday && value === localDateString();
   return (
     <View style={styles.field}>
       <Text style={ui.label}>{fieldLabel ?? (onClear ? '日付（任意）' : '日付')}</Text>

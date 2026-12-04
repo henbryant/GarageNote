@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
+import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { RootNavigator } from './src/app/navigation/RootNavigator';
 import { bootstrapApp } from './src/app/bootstrap';
+import { useSettingsStore } from './src/app/store/useSettingsStore';
 
 void SplashScreen.preventAutoHideAsync().catch((error) => {
   console.error('Failed to keep the splash screen visible:', error);
@@ -34,6 +36,18 @@ export default function App() {
 
     void initialize();
   }, []);
+
+  useEffect(() => {
+    if (!isReady) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void useSettingsStore.getState().refreshPermissionStatus().catch((error) => {
+          console.error('Failed to refresh notification permissions:', error);
+        });
+      }
+    });
+    return () => subscription.remove();
+  }, [isReady]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

@@ -8,6 +8,7 @@ export type FuelLog = {
   id: string;
   date: string;
   mileage: number | null;
+  tripDistance: number | null;
   fuelAmount: number;
   fuelCost: number;
   fuelType: FuelType;
@@ -15,7 +16,10 @@ export type FuelLog = {
   reportedEfficiency?: number | null;
   meterEfficiency?: number | null;
   unitPrice?: number | null;
+  wasPartialFill?: boolean;
   createdAt: string;
 };
 
-export type FuelLogInput = Omit<FuelLog, 'id' | 'createdAt' | 'fuelEfficiency' | 'reportedEfficiency' | 'meterEfficiency' | 'unitPrice'>;
+export type FuelLogInput = Pick<FuelLog, 'date' | 'tripDistance' | 'fuelAmount' | 'fuelCost' | 'fuelType'> & {
+  unitPrice: number | null;
+};

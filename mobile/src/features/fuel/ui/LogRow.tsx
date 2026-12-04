@@ -25,7 +25,7 @@ export const LogRow = ({ item, navigation, compact = false }: {
   const isFuel = 'fuelAmount' in item;
   const fuelUnit = useSettingsStore((state) => state.fuelUnit);
   const name = isFuel ? describeFuelEfficiency(item, fuelUnit).title : item.maintenanceType;
-  const mileage = formatMileage(item.mileage);
+  const mileage = formatMileage(isFuel ? item.tripDistance ?? item.mileage : item.mileage);
   const metrics = [isFuel ? `${formatNumber(item.fuelAmount)} L` : null, mileage].filter(Boolean).join(' · ');
   const amount = formatYen(isFuel ? item.fuelCost : item.cost);
   const tone = isFuel ? 'fuel' : 'service';

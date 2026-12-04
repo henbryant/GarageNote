@@ -1,8 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../app/navigation/types';
-import { useFocusEffect } from '@react-navigation/native';
-import { useCallback } from 'react';
-import { Alert, AppState, Linking, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSettingsStore } from '../../../app/store/useSettingsStore';
 import { fuelOptions } from '../../fuel/ui/fuelLabels';
 import { Button, IconTile, Segments } from '../../../shared/components/Controls';
@@ -14,19 +12,13 @@ const fuelUnits = [
   { value: 'lPer100km', label: 'L/100 km' },
 ] as const;
 
+const showSaveError = () => Alert.alert('設定を保存できませんでした', 'もう一度お試しください。');
+
 export const SettingsHomeScreen = ({ navigation }: NativeStackScreenProps<RootStackParamList, 'Settings'>) => {
   const {
     notificationsEnabled, fuelUnit, permissionStatus, setFuelUnit, setNotificationsEnabled,
-    refreshPermissionStatus, defaultFuelType, setDefaultFuelType,
+    defaultFuelType, setDefaultFuelType,
   } = useSettingsStore();
-
-  useFocusEffect(useCallback(() => {
-    void refreshPermissionStatus();
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refreshPermissionStatus();
-    });
-    return () => subscription.remove();
-  }, [refreshPermissionStatus]));
   const permitted = permissionStatus === 'granted';
 
   return (
@@ -42,7 +34,9 @@ export const SettingsHomeScreen = ({ navigation }: NativeStackScreenProps<RootSt
             accessibilityLabel="期限リマインド"
             disabled={!permitted}
             value={permitted && notificationsEnabled}
-            onValueChange={(value) => void setNotificationsEnabled(value)}
+            onValueChange={(value) => void setNotificationsEnabled(value).catch(() => {
+              Alert.alert('通知設定を反映できませんでした', 'もう一度お試しください。');
+            })}
             trackColor={{ false: colors.line, true: colors.olive }}
           />
         </View>
@@ -59,16 +53,14 @@ export const SettingsHomeScreen = ({ navigation }: NativeStackScreenProps<RootSt
         <Segments
           options={fuelOptions}
           selected={defaultFuelType}
-          onSelect={(type) => void setDefaultFuelType(type).catch(() => {
-            Alert.alert('設定を保存できませんでした', 'もう一度お試しください。');
-          })}
+          onSelect={(type) => void setDefaultFuelType(type).catch(showSaveError)}
         />
         <Text style={ui.muted}>給油を新しく記録するときの初期値です。</Text>
       </View>
 
       <View style={[ui.card, styles.card]}>
         <Text accessibilityRole="header" style={ui.section}>燃費の表示単位</Text>
-        <Segments options={fuelUnits} selected={fuelUnit} onSelect={setFuelUnit} />
+        <Segments options={fuelUnits} selected={fuelUnit} onSelect={(unit) => void setFuelUnit(unit).catch(showSaveError)} />
       </View>
       <Button label="車両資料" icon="car" variant="secondary" onPress={() => navigation.navigate('VehicleNotes')} />
     </Screen>

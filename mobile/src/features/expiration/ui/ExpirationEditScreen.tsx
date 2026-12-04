@@ -24,7 +24,10 @@ export const ExpirationEditScreen = ({ navigation, route }: NativeStackScreenPro
       Alert.alert('期限日を確認してください', 'ホイールから期限日を選択してください。');
       return false;
     }
-    await upsert(type, date);
+    if (!await upsert(type, date)) {
+      Alert.alert('期限は保存しました', '通知の予約を更新できませんでした。もう一度「保存する」を押すと再試行できます。');
+      return false;
+    }
     return true;
   };
 

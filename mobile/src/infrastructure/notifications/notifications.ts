@@ -27,10 +27,9 @@ export const getNotificationPermission = async () => {
 export const scheduleExpirationNotification = async (
   id: string,
   title: string,
-  reminderDate: string,
+  date: Date,
   body: string,
 ) => {
-  const triggerDate = new Date(reminderDate);
   await Notifications.scheduleNotificationAsync({
     identifier: id,
     content: {
@@ -39,7 +38,7 @@ export const scheduleExpirationNotification = async (
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
-      date: triggerDate,
+      date,
     },
   });
 };
