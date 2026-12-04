@@ -47,8 +47,9 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
     : summaryStatus === 'error' ? '集計できませんでした' : '集計中';
   const ordered = deadlines.filter(({ expirationDate }) => isDateOnly(expirationDate))
     .sort((a, b) => a.expirationDate.localeCompare(b.expirationDate));
-  const nearest = ordered.find(({ expirationDate }) => expirationDate >= today) ?? ordered.at(-1) ?? deadlines[0];
-  const deadlineType = expirationTypes.find(({ value }) => value === nearest?.type);
+  const priorityDeadline = ordered[0] ?? deadlines[0];
+  const overdue = priorityDeadline && isDateOnly(priorityDeadline.expirationDate) && priorityDeadline.expirationDate < today;
+  const deadlineType = expirationTypes.find(({ value }) => value === priorityDeadline?.type);
   const recent = [...fuel, ...maintenance].sort(compareLogs).slice(0, 3);
 
   return (
@@ -84,18 +85,24 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
       </Pressable>
 
       <View style={styles.group}>
-        <Text accessibilityRole="header" style={ui.section}>直近の期限</Text>
+        <Text accessibilityRole="header" style={ui.section}>{overdue ? '対応が必要な期限' : '直近の期限'}</Text>
         <Pressable
           accessibilityRole="button"
-          onPress={() => navigation.navigate('ExpirationTab')}
+          onPress={() => {
+            if (priorityDeadline) {
+              stack.navigate('ExpirationEdit', { type: priorityDeadline.type });
+            } else {
+              navigation.navigate('ExpirationTab');
+            }
+          }}
           style={({ pressed }) => [ui.card, ui.row, pressed && ui.pressed]}
         >
           <IconTile icon={deadlineType?.icon ?? 'calendar'} />
           <View style={ui.grow}>
             <Text style={ui.label}>{deadlineType?.label ?? '期限を設定'}</Text>
-            <Text style={ui.muted}>{nearest ? formatDate(nearest.expirationDate) : '車検・保険・タイヤ交換'}</Text>
+            <Text style={ui.muted}>{priorityDeadline ? formatDate(priorityDeadline.expirationDate) : '車検・保険・タイヤ交換'}</Text>
           </View>
-          {nearest && <DeadlineBadge date={nearest.expirationDate} />}
+          {priorityDeadline && <DeadlineBadge date={priorityDeadline.expirationDate} />}
           <Icon name="right" size={16} color={colors.muted} />
         </Pressable>
       </View>
