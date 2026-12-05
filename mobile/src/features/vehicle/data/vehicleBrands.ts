@@ -17,7 +17,7 @@ const brandsWithLogos: Record<string, VehicleBrand> = {
   Audi: { country: 'DE', aliases: ['アウディ'], logo: require('../../../../assets/vehicle-brands/audi.png') },
   BMW: { country: 'DE', aliases: ['ビーエムダブリュー'], logo: require('../../../../assets/vehicle-brands/bmw.png') },
   Citroën: { country: 'FR', aliases: ['シトロエン'], logo: require('../../../../assets/vehicle-brands/citroen.png') },
-  DS: { country: 'FR', aliases: ['DS Automobiles', 'ディーエス'], logo: require('../../../../assets/vehicle-brands/dsautomobiles.png') },
+  DS: { country: 'FR', aliases: ['DS Automobiles', 'DSオートモビル', 'ディーエス'], logo: require('../../../../assets/vehicle-brands/dsautomobiles.png') },
   Fiat: { country: 'IT', aliases: ['フィアット'], logo: require('../../../../assets/vehicle-brands/fiat.png') },
   Honda: { country: 'JP', aliases: ['ホンダ', '本田'], logo: require('../../../../assets/vehicle-brands/honda.png') },
   Jaguar: { country: 'GB', aliases: ['ジャガー'], logo: require('../../../../assets/vehicle-brands/jaguar.png') },
