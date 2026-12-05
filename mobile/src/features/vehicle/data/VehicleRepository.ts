@@ -20,6 +20,10 @@ export const VehicleRepository = {
     return profile ?? null;
   },
 
+  async remove(id: string) {
+    await executeRun('DELETE FROM vehicles WHERE id = ?;', [id]);
+  },
+
   async save(input: VehicleInput, id?: string) {
     const values = [
       input.name, input.manufacturer, input.model, input.year, input.grade, input.powertrain,

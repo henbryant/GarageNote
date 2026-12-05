@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { Alert, Image, Linking, StyleSheet, Text, View } from 'react-native';
 import type { RootStackParamList } from '../../../app/navigation/types';
@@ -17,6 +17,25 @@ export const VehicleNotesScreen = ({ navigation }: NativeStackScreenProps<RootSt
   const [profiles, setProfiles] = useState<VehicleProfile[]>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+
+  const [deleting, setDeleting] = useState<string>();
+  const deletionInProgress = useRef(false);
+
+  const remove = async (id: string) => {
+    if (deletionInProgress.current) return;
+    deletionInProgress.current = true;
+    setDeleting(id);
+    try {
+      await VehicleRepository.remove(id);
+      setProfiles((current) => current?.filter((profile) => profile.id !== id));
+      setAttempt((current) => current + 1);
+    } catch {
+      Alert.alert('削除できませんでした', 'もう一度お試しください。');
+    } finally {
+      deletionInProgress.current = false;
+      setDeleting(undefined);
+    }
+  };
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -84,7 +103,16 @@ export const VehicleNotesScreen = ({ navigation }: NativeStackScreenProps<RootSt
                 void Linking.openURL(source.url).catch(() => Alert.alert('資料を開けませんでした', '通信状況をご確認ください。'));
               }} />
             )}
-            <Button label="編集する" variant="secondary" onPress={() => navigation.navigate('VehicleForm', { id: profile.id })} />
+            <Button label="編集する" variant="secondary" disabled={deleting === profile.id} onPress={() => navigation.navigate('VehicleForm', { id: profile.id })} />
+            <Button
+              label={deleting === profile.id ? '削除中…' : '車両資料を削除'}
+              variant="danger"
+              disabled={deleting !== undefined}
+              onPress={() => Alert.alert('車両資料を削除しますか？', `「${title}」を削除すると元に戻せません。`, [
+                { text: 'キャンセル', style: 'cancel' },
+                { text: '削除', style: 'destructive', onPress: () => void remove(profile.id) },
+              ])}
+            />
           </View>
         );
       })}
