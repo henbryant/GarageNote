@@ -1,59 +1,98 @@
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import { executeQuery } from '../../../infrastructure/db/database';
-import { EmptyState } from '../../../shared/components/Controls';
+import { Alert, Image, Linking, StyleSheet, Text, View } from 'react-native';
+import type { RootStackParamList } from '../../../app/navigation/types';
+import { Button, EmptyState } from '../../../shared/components/Controls';
 import { Screen } from '../../../shared/components/Screen';
 import { ui } from '../../../shared/theme';
+import { formatNumber } from '../../../shared/utils/format';
+import { findVehicleBrand } from '../data/vehicleBrands';
+import { findCatalogVehicle } from '../data/vehicleCatalog';
+import { VehicleRepository } from '../data/VehicleRepository';
+import { type VehicleProfile, vehicleTitle } from '../domain/vehicleProfile';
+import { VehicleBrandLogo } from './VehicleBrandLogo';
 
-type VehicleNotes = {
-  id: string;
-  name: string | null;
-  notes: string | null;
-  photo_uri: string | null;
-};
-
-export const VehicleNotesScreen = () => {
-  const [profiles, setProfiles] = useState<VehicleNotes[] | null>(null);
+export const VehicleNotesScreen = ({ navigation }: NativeStackScreenProps<RootStackParamList, 'VehicleNotes'>) => {
+  const [profiles, setProfiles] = useState<VehicleProfile[]>();
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useFocusEffect(useCallback(() => {
     let active = true;
     setFailed(false);
-    void executeQuery<VehicleNotes>(
-      'SELECT id, name, notes, photo_uri FROM vehicles WHERE notes IS NOT NULL OR photo_uri IS NOT NULL ORDER BY created_at DESC;',
-    ).then((rows) => {
+    void VehicleRepository.list().then((rows) => {
       if (active) setProfiles(rows);
     }).catch(() => {
       if (active) setFailed(true);
     });
     return () => { active = false; };
-  }, []));
+  }, [attempt]));
+
+  if (failed || !profiles) {
+    return (
+      <Screen>
+        <EmptyState icon="car" title={failed ? '車両資料を読み込めませんでした' : '読み込み中…'} />
+        {failed && <Button label="再試行" variant="secondary" onPress={() => setAttempt(attempt + 1)} />}
+      </Screen>
+    );
+  }
 
   return (
     <Screen>
-      {failed || !profiles?.length ? (
-        <EmptyState icon="car" title={failed ? '車両資料を読み込めませんでした' : profiles ? '車両資料はありません' : '読み込み中…'} />
-      ) : profiles.map((profile) => (
-        <View key={profile.id} style={[ui.card, styles.profile]}>
-          <Text accessibilityRole="header" style={ui.section}>{profile.name || '車両資料'}</Text>
-          {profile.photo_uri && (
-            <Image
-              source={{ uri: profile.photo_uri }}
-              resizeMode="contain"
-              style={styles.photo}
-              accessibilityLabel="車両資料の画像"
-              accessible
-            />
-          )}
-          {profile.notes && <Text style={ui.muted} selectable>{profile.notes}</Text>}
-        </View>
-      ))}
+      <Button label="車両資料を追加" icon="plus" onPress={() => navigation.navigate('VehicleForm')} />
+      {profiles.length === 0 && <EmptyState icon="car" title="車両資料はありません" />}
+      {profiles.map((profile) => {
+        const title = vehicleTitle(profile);
+        const brand = findVehicleBrand(profile.manufacturer, title);
+        const catalog = findCatalogVehicle(profile.catalogId);
+        const source = catalog?.source;
+        const specs = [
+          { label: 'メーカー', value: profile.manufacturer },
+          { label: '車種', value: profile.model },
+          { label: '年式', value: profile.year === null ? null : `${profile.year}年` },
+          { label: 'グレード・型式', value: profile.grade },
+          { label: '動力方式', value: profile.powertrain },
+          { label: '排気量', value: profile.displacementLiters === null ? null : `${formatNumber(profile.displacementLiters)} L` },
+          { label: '車両仕様', value: catalog?.configuration },
+        ];
+
+        return (
+          <View key={profile.id} style={[ui.card, styles.profile]}>
+            <View style={ui.row}>
+              <VehicleBrandLogo source={brand?.logo} />
+              <Text accessibilityRole="header" style={[ui.section, ui.grow]}>{title}</Text>
+            </View>
+            {profile.photoUri && (
+              <Image
+                source={{ uri: profile.photoUri }}
+                resizeMode="contain"
+                style={styles.photo}
+                accessibilityLabel="車両資料の画像"
+                accessible
+              />
+            )}
+            {specs.map(({ label, value }) => value && (
+              <View key={label} style={ui.row}>
+                <Text style={ui.muted}>{label}</Text>
+                <Text style={[ui.label, ui.grow]} selectable>{value}</Text>
+              </View>
+            ))}
+            {profile.notes && <Text style={ui.muted} selectable>{profile.notes}</Text>}
+            {source && (
+              <Button label={source.label} variant="secondary" onPress={() => {
+                void Linking.openURL(source.url).catch(() => Alert.alert('資料を開けませんでした', '通信状況をご確認ください。'));
+              }} />
+            )}
+            <Button label="編集する" variant="secondary" onPress={() => navigation.navigate('VehicleForm', { id: profile.id })} />
+          </View>
+        );
+      })}
     </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  profile: { gap: 14 },
+  profile: { gap: 12 },
   photo: { width: '100%', height: 145, borderRadius: 12 },
 });

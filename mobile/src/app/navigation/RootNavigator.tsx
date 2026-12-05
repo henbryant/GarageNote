@@ -2,6 +2,7 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SettingsHomeScreen } from '../../features/settings/ui/SettingsHomeScreen';
 import { VehicleNotesScreen } from '../../features/vehicle/ui/VehicleNotesScreen';
+import { VehicleFormScreen } from '../../features/vehicle/ui/VehicleFormScreen';
 import { colors } from '../../shared/theme';
 import { MainTabs } from './MainTabs';
 import { RootStackParamList } from './types';
@@ -42,6 +43,11 @@ export const RootNavigator = () => {
         <Stack.Screen name="MainTabs" component={MainTabs} options={{ headerShown: false }} />
         <Stack.Screen name="Settings" component={SettingsHomeScreen} options={{ title: '設定' }} />
         <Stack.Screen name="VehicleNotes" component={VehicleNotesScreen} options={{ title: '車両資料' }} />
+        <Stack.Screen
+          name="VehicleForm"
+          component={VehicleFormScreen}
+          options={({ route }) => ({ title: route.params?.id ? '車両資料を編集' : '車両資料を追加' })}
+        />
         <Stack.Screen name="FuelLogDetail" component={FuelLogDetailScreen} options={{ title: '給油詳細' }} />
         <Stack.Screen name="FuelLogCreate" component={FuelLogCreateScreen} options={{ title: '給油を追加' }} />
         <Stack.Screen name="FuelLogEdit" component={FuelLogEditScreen} options={{ title: '給油を編集' }} />

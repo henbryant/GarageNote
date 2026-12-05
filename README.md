@@ -134,6 +134,27 @@ SQLite テーブル:
 
 設定はホーム右上から開きます。設定、車両資料、詳細、追加、編集の画面は Root Stack Navigator で管理します。
 
+「設定 → 車両資料」では、日本向けの内蔵カタログからメーカー、車種、年式・グレードを選び、補完された情報を確認して保存できます。メーカー一覧は日本車・外車で切り替えられ、外車はブランドの発祥国で絞り込めます。対応するブランドのロゴはメーカー一覧と保存済みの車両資料に表示します。一覧にない車は手入力で登録できます。
+
+### 車種一覧の出典と更新
+
+- 日本仕様は国土交通省の[自動車燃費一覧](https://www.mlit.go.jp/jidosha/jidosha_mn10_000002.html)（2023〜2025年末掲載）をGarageNoteで加工しています。掲載年と型式を表示し、資料に記載のない車両の年式は空欄にします。[国土交通省の利用条件](https://www.mlit.go.jp/link.html)
+- 一部の車種はメーカー公式資料で補完しています。アプリ内の選択結果から各資料を参照できます。
+
+内蔵ファイルは次のコマンドで再生成できます。元ファイルの保存先に任意の作業用ディレクトリを指定します。
+
+```sh
+python3 scripts/build-vehicle-catalog.py /tmp/garagenote-catalog-sources --download
+```
+
+### ブランドロゴの出典
+
+画像はオフライン表示用にPNGへ変換し、アプリに同梱しています。ロゴは各ブランドの識別に使用し、商標は各権利者に帰属します。
+
+- Simple Icons v16.39.0のアイコンを使用しています。[Simple Icons](https://github.com/simple-icons/simple-icons)・[利用に関する注意事項](https://github.com/simple-icons/simple-icons/blob/develop/DISCLAIMER.md)
+- Wikimedia CommonsのCC0素材を使用しています。AbarthとAlfa Romeoはバッジ写真をトリミングしています。[Abarth（Daderot）](https://commons.wikimedia.org/wiki/File:Abarth_logo_-_London,_UK_-_DSC05173.jpg)・[Alfa Romeo（Corvettec6r）](https://commons.wikimedia.org/wiki/File:Alfa_Romeo_Giulietta_2012_rear_logo.jpg)・[Jaguar（Kai xzzrs）](https://commons.wikimedia.org/wiki/File:Jaguar-cars-logo-svgrepo-com.svg)
+- Wikimedia Commonsのパブリックドメイン素材を使用しています。[ダイハツ](https://commons.wikimedia.org/wiki/File:Daihatsu_symbol.svg)・[Land Rover](https://commons.wikimedia.org/wiki/File:Land_Rover_2023.svg)・[Lexus](https://commons.wikimedia.org/wiki/File:Lexus.svg)・[Mercedes-Benz](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_free_logo.svg)
+
 ## セットアップ
 
 依存関係をインストールして Expo アプリを起動します。

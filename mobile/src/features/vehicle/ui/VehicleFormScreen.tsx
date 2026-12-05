@@ -1,0 +1,160 @@
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useEffect, useState } from 'react';
+import { Alert, Keyboard, Text } from 'react-native';
+import type { RootStackParamList } from '../../../app/navigation/types';
+import { Button, EmptyState, Field } from '../../../shared/components/Controls';
+import { RecordForm } from '../../../shared/components/RecordForm';
+import { Screen } from '../../../shared/components/Screen';
+import { ui } from '../../../shared/theme';
+import { findCatalogVehicle, type CatalogVehicle } from '../data/vehicleCatalog';
+import { VehicleRepository } from '../data/VehicleRepository';
+import type { VehicleProfile } from '../domain/vehicleProfile';
+import { VehicleCatalogPicker } from './VehicleCatalogPicker';
+
+const textOrNull = (value: string) => value.trim() || null;
+
+const vehicleFields = (profile?: VehicleProfile) => ({
+  name: profile?.name ?? '',
+  manufacturer: profile?.manufacturer ?? '',
+  model: profile?.model ?? '',
+  year: profile?.year?.toString() ?? '',
+  grade: profile?.grade ?? '',
+  powertrain: profile?.powertrain ?? '',
+  displacementLiters: profile?.displacementLiters?.toString() ?? '',
+  notes: profile?.notes ?? '',
+});
+
+const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: () => void }) => {
+  const [draft, setDraft] = useState(() => vehicleFields(profile));
+  const [catalog, setCatalog] = useState(() => findCatalogVehicle(profile?.catalogId ?? null));
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const edit = (field: keyof typeof draft) => (value: string) => setDraft((current) => ({ ...current, [field]: value }));
+
+  const selectVehicle = (vehicle: CatalogVehicle) => {
+    setDraft((current) => ({
+      ...current,
+      manufacturer: vehicle.manufacturer,
+      model: vehicle.model,
+      year: vehicle.year?.toString() ?? '',
+      grade: vehicle.grade ?? '',
+      powertrain: vehicle.powertrain ?? '',
+      displacementLiters: vehicle.displacementLiters?.toString() ?? '',
+    }));
+    setCatalog(vehicle);
+    setPickerOpen(false);
+  };
+
+  const year = textOrNull(draft.year.normalize('NFKC'));
+  const displacement = draft.displacementLiters.normalize('NFKC').trim();
+  const liters = displacement ? Number(displacement) : null;
+
+  // 資料の出典は、保存する仕様がカタログと一致するときだけ紐づける。
+  const source = catalog
+    && draft.manufacturer.trim() === catalog.manufacturer
+    && draft.model.trim() === catalog.model
+    && (catalog.year === null || Number(year) === catalog.year)
+    && textOrNull(draft.grade) === catalog.grade
+    && textOrNull(draft.powertrain) === catalog.powertrain
+    && liters === catalog.displacementLiters
+    ? catalog
+    : undefined;
+
+  const save = async () => {
+    const name = textOrNull(draft.name);
+    const model = textOrNull(draft.model);
+    const notes = draft.notes.trim() ? draft.notes : null;
+    if (!name && !model && !(profile && (notes || profile.photoUri))) {
+      Alert.alert('車両を確認してください', '車種か表示名を入力してください。');
+      return false;
+    }
+    if (year && !/^[1-9]\d{3}$/.test(year)) {
+      Alert.alert('年式を確認してください', '西暦4桁で入力してください。');
+      return false;
+    }
+    if (liters !== null && (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(displacement) || !Number.isFinite(liters) || liters <= 0)) {
+      Alert.alert('排気量を確認してください', 'L単位の正の数を入力してください。分からない場合は空欄で保存できます。');
+      return false;
+    }
+
+    await VehicleRepository.save({
+      name, model, notes,
+      manufacturer: textOrNull(draft.manufacturer),
+      year: year === null ? null : Number(year),
+      grade: textOrNull(draft.grade),
+      powertrain: textOrNull(draft.powertrain),
+      displacementLiters: liters,
+      catalogId: source?.id ?? null,
+    }, profile?.id);
+    return true;
+  };
+
+  return (
+    <RecordForm onSave={save} onSaved={onSaved}>
+      <Button
+        label="車種一覧から選ぶ"
+        variant="secondary"
+        icon="car"
+        onPress={() => {
+          Keyboard.dismiss();
+          setPickerOpen(true);
+        }}
+      />
+      <Text style={ui.muted}>
+        {source ? `出典：${source.source.label}。お車の仕様を確認して保存してください。` : '一覧にない車は、下の欄に直接入力できます。'}
+      </Text>
+      {source?.configuration && <Text style={ui.muted}>{source.configuration}</Text>}
+      <Field label="メーカー" placeholder="例 Porsche" value={draft.manufacturer} onChangeText={edit('manufacturer')} />
+      <Field label="車種" placeholder="例 Panamera" value={draft.model} onChangeText={edit('model')} />
+      <Field label="年式（西暦）" placeholder="例 2018" value={draft.year} onChangeText={edit('year')} keyboardType="number-pad" />
+      <Field label="グレード・型式" placeholder="例 4 Sport Turismo" value={draft.grade} onChangeText={edit('grade')} />
+      <Field label="動力方式" placeholder="例 ガソリン" value={draft.powertrain} onChangeText={edit('powertrain')} />
+      <Field
+        label="排気量 (L)"
+        placeholder="例 3.0"
+        value={draft.displacementLiters}
+        onChangeText={edit('displacementLiters')}
+        keyboardType="decimal-pad"
+      />
+      <Field label="表示名（任意）" placeholder="未入力の場合はメーカー・車種などを表示" value={draft.name} onChangeText={edit('name')} />
+      <Field label="メモ（任意）" value={draft.notes} onChangeText={edit('notes')} multiline />
+      {pickerOpen && <VehicleCatalogPicker onSelect={selectVehicle} onClose={() => setPickerOpen(false)} />}
+    </RecordForm>
+  );
+};
+
+export const VehicleFormScreen = ({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'VehicleForm'>) => {
+  const id = route.params?.id;
+  const [profile, setProfile] = useState<VehicleProfile | null>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    setProfile(undefined);
+    setFailed(false);
+    void VehicleRepository.get(id).then((result) => {
+      if (active) setProfile(result);
+    }).catch(() => {
+      if (active) setFailed(true);
+    });
+    return () => { active = false; };
+  }, [id, attempt]);
+
+  if (id && profile?.id !== id) {
+    return (
+      <Screen>
+        <EmptyState icon="car" title={failed ? '車両資料を読み込めませんでした' : profile === null ? '車両資料が見つかりません' : '読み込み中…'} />
+        {failed && <Button label="再試行" variant="secondary" onPress={() => setAttempt(attempt + 1)} />}
+      </Screen>
+    );
+  }
+
+  return (
+    <VehicleForm
+      key={id ?? 'new'}
+      profile={id ? profile ?? undefined : undefined}
+      onSaved={() => { if (navigation.isFocused()) navigation.goBack(); }}
+    />
+  );
+};
