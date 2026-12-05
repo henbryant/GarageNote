@@ -1,4 +1,4 @@
-export const schemaVersion = 6;
+export const schemaVersion = 8;
 
 export const migrations: Record<number, string[]> = {
   1: [
@@ -88,5 +88,17 @@ export const migrations: Record<number, string[]> = {
   ],
   6: [
     `ALTER TABLE fuel_logs ADD COLUMN trip_distance REAL CHECK (trip_distance > 0);`,
+  ],
+  7: [
+    `ALTER TABLE vehicles ADD COLUMN manufacturer TEXT;`,
+    `ALTER TABLE vehicles ADD COLUMN model TEXT;`,
+    `ALTER TABLE vehicles ADD COLUMN model_year INTEGER;`,
+    `ALTER TABLE vehicles ADD COLUMN grade TEXT;`,
+    `ALTER TABLE vehicles ADD COLUMN powertrain TEXT;`,
+    `ALTER TABLE vehicles ADD COLUMN displacement_liters REAL;`,
+    `ALTER TABLE vehicles ADD COLUMN catalog_id TEXT;`,
+  ],
+  8: [
+    `ALTER TABLE vehicles ADD COLUMN specifications_json TEXT;`,
   ],
 };

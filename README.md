@@ -134,6 +134,30 @@ SQLite テーブル:
 
 設定はホーム右上から開きます。設定、車両資料、詳細、追加、編集の画面は Root Stack Navigator で管理します。
 
+「設定 → 車両資料」では、登録した資料を編集・削除できます。内蔵カタログからメーカー、車種、年式・グレードを選ぶと、出典のある情報を補完します。メーカー一覧は日本車・外車で切り替えられ、外車はブランドの発祥国・地域で絞り込めます。メーカーの日本語名・英語名で検索でき、メーカーだけ選んで車種を手入力することもできます。
+
+詳細諸元では、駆動方式、ハンドル位置、変速機、定員、ドア数、発売年月、車体・室内寸法、重量、シート列数、10・15／JC08／WLTC燃費を保存できます。WLTCは市街地・郊外・高速道路の値も記録できます。補完できる項目は車種・型式・出典によって異なります。
+
+### 車種一覧の出典と更新
+
+- 国土交通省の[自動車燃費一覧](https://www.mlit.go.jp/jidosha/jidosha_mn10_000002.html)（2023〜2025年末時点）をGarageNoteで加工しています。表の駆動方式、変速機、乗車定員、車両重量、燃費を利用し、複数の公表値があるときは範囲で表示します。掲載年は元資料の集計時点です。[国土交通省の利用条件](https://www.mlit.go.jp/link.html)
+- メーカー一覧は[日本自動車工業会の会員一覧](https://www.jama.or.jp/library/link/members.html)、[日本自動車輸入組合の輸入車市場資料](https://www.jaia-jp.org/cms/wp-content/uploads/2025iamj-1.pdf)などを参考に、旧ブランド、商用車、並行輸入で使われる名称も収録しています。MINIはブランド発祥国のイギリスで検索できます。
+- メーカー公式資料から車種名と一部グレードの諸元を補完しています。旧車の車種名には国土交通省の届出も参照しています。対象の車両資料から各資料を開けます。車種名まで収録している場合は、詳細諸元を手入力できます。
+
+内蔵ファイルは次のコマンドで再生成できます。元ファイルの保存先に任意の作業用ディレクトリを指定します。
+
+```sh
+python3 scripts/build-vehicle-catalog.py /tmp/garagenote-catalog-sources --download
+```
+
+### ブランドロゴの出典
+
+画像はオフライン表示用にPNGへ変換し、アプリに同梱しています。ロゴは各ブランドの識別に使用し、商標は各権利者に帰属します。
+
+- Simple Icons v16.39.0のアイコンを使用しています。[Simple Icons](https://github.com/simple-icons/simple-icons)・[利用に関する注意事項](https://github.com/simple-icons/simple-icons/blob/develop/DISCLAIMER.md)
+- Wikimedia CommonsのCC0素材を使用しています。AbarthとAlfa Romeoはバッジ写真をトリミングしています。[Abarth（Daderot）](https://commons.wikimedia.org/wiki/File:Abarth_logo_-_London,_UK_-_DSC05173.jpg)・[Alfa Romeo（Corvettec6r）](https://commons.wikimedia.org/wiki/File:Alfa_Romeo_Giulietta_2012_rear_logo.jpg)・[Jaguar（Kai xzzrs）](https://commons.wikimedia.org/wiki/File:Jaguar-cars-logo-svgrepo-com.svg)
+- Wikimedia Commonsのパブリックドメイン素材を使用しています。[ダイハツ](https://commons.wikimedia.org/wiki/File:Daihatsu_symbol.svg)・[Land Rover](https://commons.wikimedia.org/wiki/File:Land_Rover_2023.svg)・[Lexus](https://commons.wikimedia.org/wiki/File:Lexus.svg)・[Mercedes-Benz](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_free_logo.svg)
+
 ## セットアップ
 
 依存関係をインストールして Expo アプリを起動します。
