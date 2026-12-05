@@ -9,6 +9,7 @@ import { ui } from '../../../shared/theme';
 import { findCatalogVehicle, type CatalogVehicle } from '../data/vehicleCatalog';
 import { VehicleRepository } from '../data/VehicleRepository';
 import type { VehicleProfile } from '../domain/vehicleProfile';
+import { cleanSpecifications, specificationFields, type VehicleSpecifications } from '../domain/vehicleSpecifications';
 import { VehicleCatalogPicker } from './VehicleCatalogPicker';
 
 const textOrNull = (value: string) => value.trim() || null;
@@ -27,6 +28,8 @@ const vehicleFields = (profile?: VehicleProfile) => ({
 const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: () => void }) => {
   const [draft, setDraft] = useState(() => vehicleFields(profile));
   const [catalog, setCatalog] = useState(() => findCatalogVehicle(profile?.catalogId ?? null));
+  const [specifications, setSpecifications] = useState<VehicleSpecifications>(() => profile?.specifications ?? catalog?.specifications ?? {});
+  const [showSpecifications, setShowSpecifications] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const edit = (field: keyof typeof draft) => (value: string) => setDraft((current) => ({ ...current, [field]: value }));
 
@@ -41,6 +44,16 @@ const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: 
       displacementLiters: vehicle.displacementLiters?.toString() ?? '',
     }));
     setCatalog(vehicle);
+    setSpecifications(vehicle.specifications ?? {});
+    setPickerOpen(false);
+  };
+
+  const enterManually = (manufacturer: string, model?: string) => {
+    if (manufacturer !== draft.manufacturer.trim() || (model !== undefined && model !== draft.model.trim())) {
+      setDraft((current) => ({ ...vehicleFields(), manufacturer, model: model ?? '', name: current.name, notes: current.notes }));
+      setCatalog(undefined);
+      setSpecifications({});
+    }
     setPickerOpen(false);
   };
 
@@ -52,10 +65,12 @@ const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: 
   const source = catalog
     && draft.manufacturer.trim() === catalog.manufacturer
     && draft.model.trim() === catalog.model
-    && (catalog.year === null || Number(year) === catalog.year)
-    && textOrNull(draft.grade) === catalog.grade
-    && textOrNull(draft.powertrain) === catalog.powertrain
-    && liters === catalog.displacementLiters
+    && (catalog.modelOnly || (
+      (catalog.year === null || Number(year) === catalog.year)
+      && textOrNull(draft.grade) === catalog.grade
+      && textOrNull(draft.powertrain) === catalog.powertrain
+      && liters === catalog.displacementLiters
+    ))
     ? catalog
     : undefined;
 
@@ -84,6 +99,7 @@ const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: 
       powertrain: textOrNull(draft.powertrain),
       displacementLiters: liters,
       catalogId: source?.id ?? null,
+      specifications: cleanSpecifications(specifications),
     }, profile?.id);
     return true;
   };
@@ -100,7 +116,7 @@ const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: 
         }}
       />
       <Text style={ui.muted}>
-        {source ? `出典：${source.source.label}。お車の仕様を確認して保存してください。` : '一覧にない車は、下の欄に直接入力できます。'}
+        {source ? `参照資料：${source.source.label}。お車の仕様を確認して保存してください。` : '一覧にない車は、下の欄に直接入力できます。'}
       </Text>
       {source?.configuration && <Text style={ui.muted}>{source.configuration}</Text>}
       <Field label="メーカー" placeholder="例 Porsche" value={draft.manufacturer} onChangeText={edit('manufacturer')} />
@@ -117,7 +133,21 @@ const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: 
       />
       <Field label="表示名（任意）" placeholder="未入力の場合はメーカー・車種などを表示" value={draft.name} onChangeText={edit('name')} />
       <Field label="メモ（任意）" value={draft.notes} onChangeText={edit('notes')} multiline />
-      {pickerOpen && <VehicleCatalogPicker onSelect={selectVehicle} onClose={() => setPickerOpen(false)} />}
+      <Button
+        label={showSpecifications ? '詳細諸元を閉じる' : '詳細諸元を表示・編集'}
+        variant="secondary"
+        onPress={() => setShowSpecifications((shown) => !shown)}
+      />
+      {showSpecifications && specificationFields.map(({ key, label, placeholder }) => (
+        <Field
+          key={key}
+          label={label}
+          placeholder={placeholder}
+          value={specifications[key] ?? ''}
+          onChangeText={(value) => setSpecifications((current) => ({ ...current, [key]: value }))}
+        />
+      ))}
+      {pickerOpen && <VehicleCatalogPicker onSelect={selectVehicle} onManual={enterManually} onClose={() => setPickerOpen(false)} />}
     </RecordForm>
   );
 };

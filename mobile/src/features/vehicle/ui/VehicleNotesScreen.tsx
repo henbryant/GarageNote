@@ -5,19 +5,19 @@ import { Alert, Image, Linking, StyleSheet, Text, View } from 'react-native';
 import type { RootStackParamList } from '../../../app/navigation/types';
 import { Button, EmptyState } from '../../../shared/components/Controls';
 import { Screen } from '../../../shared/components/Screen';
-import { ui } from '../../../shared/theme';
+import { colors, ui } from '../../../shared/theme';
 import { formatNumber } from '../../../shared/utils/format';
 import { findVehicleBrand } from '../data/vehicleBrands';
 import { findCatalogVehicle } from '../data/vehicleCatalog';
 import { VehicleRepository } from '../data/VehicleRepository';
 import { type VehicleProfile, vehicleTitle } from '../domain/vehicleProfile';
+import { specificationFields } from '../domain/vehicleSpecifications';
 import { VehicleBrandLogo } from './VehicleBrandLogo';
 
 export const VehicleNotesScreen = ({ navigation }: NativeStackScreenProps<RootStackParamList, 'VehicleNotes'>) => {
   const [profiles, setProfiles] = useState<VehicleProfile[]>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-
   const [deleting, setDeleting] = useState<string>();
   const deletionInProgress = useRef(false);
 
@@ -65,16 +65,24 @@ export const VehicleNotesScreen = ({ navigation }: NativeStackScreenProps<RootSt
         const title = vehicleTitle(profile);
         const brand = findVehicleBrand(profile.manufacturer, title);
         const catalog = findCatalogVehicle(profile.catalogId);
-        const source = catalog?.source;
+        const sources = catalog ? [catalog.source, ...(catalog.additionalSources ?? [])] : [];
+        const specifications = profile.specifications ?? catalog?.specifications;
         const specs = [
           { label: 'メーカー', value: profile.manufacturer },
           { label: '車種', value: profile.model },
           { label: '年式', value: profile.year === null ? null : `${profile.year}年` },
           { label: 'グレード・型式', value: profile.grade },
-          { label: '動力方式', value: profile.powertrain },
-          { label: '排気量', value: profile.displacementLiters === null ? null : `${formatNumber(profile.displacementLiters)} L` },
-          { label: '車両仕様', value: catalog?.configuration },
+          { label: 'エンジン・動力方式', value: profile.powertrain },
+          {
+            label: '排気量',
+            value: profile.displacementLiters === null ? null : `${formatNumber(profile.displacementLiters)} L（${formatNumber(profile.displacementLiters * 1000)} cc）`,
+          },
+          { label: '車両仕様', value: catalog?.specifications?.transmission ? undefined : catalog?.configuration },
+          ...specificationFields.map(({ key, label }) => ({ label, value: specifications?.[key] })),
         ];
+        const adjusted = specificationFields.some(({ key }) => (
+          catalog?.specifications?.[key] !== undefined && catalog.specifications[key] !== specifications?.[key]
+        ));
 
         return (
           <View key={profile.id} style={[ui.card, styles.profile]}>
@@ -91,18 +99,21 @@ export const VehicleNotesScreen = ({ navigation }: NativeStackScreenProps<RootSt
                 accessible
               />
             )}
-            {specs.map(({ label, value }) => value && (
-              <View key={label} style={ui.row}>
-                <Text style={ui.muted}>{label}</Text>
-                <Text style={[ui.label, ui.grow]} selectable>{value}</Text>
-              </View>
-            ))}
+            {specs.some(({ value }) => value) && <View style={styles.specifications}>
+              {specs.map(({ label, value }) => value ? (
+                <View key={label} style={styles.specification}>
+                  <Text style={[ui.muted, styles.specificationLabel]}>{label}</Text>
+                  <Text style={[ui.label, ui.grow]} selectable>{value}</Text>
+                </View>
+              ) : null)}
+            </View>}
             {profile.notes && <Text style={ui.muted} selectable>{profile.notes}</Text>}
-            {source && (
-              <Button label={source.label} variant="secondary" onPress={() => {
+            {adjusted && <Text style={ui.muted}>カタログから補完した諸元に編集済みの項目があります。</Text>}
+            {sources.map((source) => (
+              <Button key={source.url} label={source.label} variant="secondary" onPress={() => {
                 void Linking.openURL(source.url).catch(() => Alert.alert('資料を開けませんでした', '通信状況をご確認ください。'));
               }} />
-            )}
+            ))}
             <Button label="編集する" variant="secondary" disabled={deleting === profile.id} onPress={() => navigation.navigate('VehicleForm', { id: profile.id })} />
             <Button
               label={deleting === profile.id ? '削除中…' : '車両資料を削除'}
@@ -123,4 +134,7 @@ export const VehicleNotesScreen = ({ navigation }: NativeStackScreenProps<RootSt
 const styles = StyleSheet.create({
   profile: { gap: 12 },
   photo: { width: '100%', height: 145, borderRadius: 12 },
+  specifications: { gap: 1 },
+  specification: { flexDirection: 'row', alignItems: 'baseline', gap: 12, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  specificationLabel: { flexBasis: '43%' },
 });

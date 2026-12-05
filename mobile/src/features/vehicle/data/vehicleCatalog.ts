@@ -1,3 +1,7 @@
+import type { VehicleSpecifications } from '../domain/vehicleSpecifications';
+import { vehicleBrands } from './vehicleBrands';
+import { lineupVehicles, supplementalVehicles } from './vehicleCatalogSupplement';
+
 type CatalogSource = { label: string; url: string };
 
 export type CatalogVehicle = {
@@ -11,6 +15,9 @@ export type CatalogVehicle = {
   configuration?: string | null;
   listedYear?: number;
   source: CatalogSource;
+  additionalSources?: readonly CatalogSource[];
+  specifications?: VehicleSpecifications;
+  modelOnly?: boolean;
 };
 
 const porscheJapan: CatalogSource = {
@@ -52,6 +59,7 @@ const toyotaBz4x: CatalogSource = {
 };
 
 export const vehicleCatalog: readonly CatalogVehicle[] = [
+  ...supplementalVehicles,
   ...[
     { grade: '4 Sport Turismo', powertrain: 'ガソリン', id: '4' },
     { grade: '4S Sport Turismo', powertrain: 'ガソリン', id: '4s' },
@@ -113,7 +121,8 @@ export const vehicleCatalog: readonly CatalogVehicle[] = [
 
 type CatalogRow = [
   id: string, year: number | null, grade: string | null, powertrain: string | null,
-  displacementLiters: number | null, configuration: string | null, listedYear?: number,
+  displacementLiters: number | null, configuration: string | null, listedYear: number,
+  specifications: VehicleSpecifications, summaryOnly?: true,
 ];
 type CatalogIndex = Record<string, Record<string, CatalogRow[]>>;
 
@@ -128,34 +137,45 @@ const catalogIndex = (): CatalogIndex => require('./catalog/mlit.json');
 const sortedNames = (names: string[]) => [...new Set(names)].sort((a, b) => a.localeCompare(b, 'ja'));
 
 export const getCatalogManufacturers = () => sortedNames([
+  ...Object.keys(vehicleBrands),
   ...vehicleCatalog.map((entry) => entry.manufacturer),
+  ...lineupVehicles.map((entry) => entry.manufacturer),
   ...Object.keys(catalogIndex()),
 ]);
 
 export const getCatalogModels = (manufacturer: string) => sortedNames([
   ...vehicleCatalog.filter((entry) => entry.manufacturer === manufacturer).map((entry) => entry.model),
+  ...lineupVehicles.filter((entry) => entry.manufacturer === manufacturer).map((entry) => entry.model),
   ...Object.keys(catalogIndex()[manufacturer] ?? {}),
 ]);
 
 const toVehicle = (manufacturer: string, model: string, row: CatalogRow): CatalogVehicle => {
-  const [id, year, grade, powertrain, displacementLiters, configuration, listedYear] = row;
+  const [id, year, grade, powertrain, displacementLiters, configuration, listedYear, specifications] = row;
   const source = {
     label: listedYear
       ? `国土交通省 自動車燃費一覧（${listedYear}年末掲載・GarageNote加工）`
       : '国土交通省 自動車燃費一覧（GarageNote加工）',
     url: `https://www.mlit.go.jp/jidosha/${mlitPages[listedYear ?? 0] ?? 'jidosha_mn10_000002.html'}`,
   };
-  return { id, manufacturer, model, year, grade, powertrain, displacementLiters, source, configuration, listedYear };
+  return { id, manufacturer, model, year, grade, powertrain, displacementLiters, source, configuration, listedYear, specifications };
 };
 
-export const getCatalogVariants = (manufacturer: string, model: string) => [
-  ...vehicleCatalog.filter((entry) => entry.manufacturer === manufacturer && entry.model === model),
-  ...(catalogIndex()[manufacturer]?.[model] ?? []).map((row) => toVehicle(manufacturer, model, row)),
-].sort((a, b) => (b.year ?? b.listedYear ?? 0) - (a.year ?? a.listedYear ?? 0));
+export const getCatalogVariants = (manufacturer: string, model: string) => {
+  const matches = (entry: CatalogVehicle) => entry.manufacturer === manufacturer && entry.model === model;
+  const variants = [
+    ...vehicleCatalog.filter(matches),
+    ...(catalogIndex()[manufacturer]?.[model] ?? []).filter((row) => !row[8]).map((row) => toVehicle(manufacturer, model, row)),
+  ];
+  if (!variants.length) return lineupVehicles.filter(matches);
+  return variants.sort((a, b) => (b.year ?? b.listedYear ?? 0) - (a.year ?? a.listedYear ?? 0)
+    || (b.specifications?.releaseMonth ?? '').localeCompare(a.specifications?.releaseMonth ?? ''));
+};
 
 export const findCatalogVehicle = (id: string | null): CatalogVehicle | undefined => {
-  const curated = vehicleCatalog.find((vehicle) => vehicle.id === id);
-  if (curated || !id?.startsWith('mlit-')) return curated;
+  if (!id) return undefined;
+  if (!id.startsWith('mlit-')) {
+    return vehicleCatalog.find((vehicle) => vehicle.id === id) ?? lineupVehicles.find((vehicle) => vehicle.id === id);
+  }
   for (const [manufacturer, models] of Object.entries(catalogIndex())) {
     for (const [model, rows] of Object.entries(models)) {
       const row = rows.find(([rowId]) => rowId === id);

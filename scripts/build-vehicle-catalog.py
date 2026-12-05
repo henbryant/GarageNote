@@ -34,6 +34,8 @@ MAKE_ALIASES = {
     "volvo": "Volvo", "ボルボ": "Volvo", "mini": "MINI",
 }
 JP_FUEL = {"gasoline": "ガソリン", "diesel": "ディーゼル", "lpg": "LPG"}
+DRIVE = {"F": "FF", "R": "FR", "A": "4WD", "4WD": "4WD", "FF": "FF", "FR": "FR", "RR": "RR", "MR": "MR"}
+FUEL_MODES = {"WLTCモード": "fuelWltc", "JC08モード": "fuelJc08", "10・15モード": "fuel1015"}
 
 # These names wrap across lines in some editions. Other multiline cells list separate models.
 WRAPPED_MODEL_NAMES = {"NV200 バネット", "フレア クロスオーバー"}
@@ -57,7 +59,10 @@ def manufacturer(name):
 
 def liters(value):
     try:
-        amount = float(value)
+        amount = float(clean(value).replace(",", ""))
+        # 一部の輸入車はL欄にccで記載されている。
+        if amount >= 100:
+            amount /= 1000
         return round(amount, 3) if 0 < amount < 20 else None
     except (ValueError, TypeError):
         return None
@@ -86,14 +91,40 @@ def shared_strings(archive):
 def cells(row, strings):
     for cell in row.findall("./s:c", NS):
         column = re.match(r"[A-Z]+", cell.attrib["r"]).group()
-        if column in {"B", "C", "D", "G"}:
+        if len(column) == 1 and "B" <= column <= "T":
             value = cell.findtext("./s:v", namespaces=NS)
             if value is not None:
                 yield column, strings[int(value)] if cell.attrib.get("t") == "s" else value
 
 
+def numeric_range(values, decimals):
+    bounds = []
+    for value in values:
+        amounts = re.split(r"\s*[~〜～–－-]\s*", clean(value).replace(",", ""))
+        if all(re.fullmatch(r"\d+(?:\.\d+)?", amount) for amount in amounts):
+            bounds.extend(float(amount) for amount in amounts if float(amount) > 0)
+    if not bounds:
+        return None
+    minimum, maximum = min(bounds), max(bounds)
+    format_value = lambda value: f"{value:.{decimals}f}"
+    return format_value(minimum) if minimum == maximum else f"{format_value(minimum)}〜{format_value(maximum)}"
+
+
+def specifications(rows):
+    specs = {}
+    for key in ("drive", "transmission"):
+        values = {row.get(key) for row in rows}
+        if len(values) == 1 and (value := values.pop()):
+            specs[key] = value
+    for key in ("weight", "seats", *FUEL_MODES.values()):
+        value = numeric_range((row.get(key) for row in rows), 1 if key.startswith("fuel") else 0)
+        if value:
+            specs[key] = value
+    return specs
+
+
 def jp_catalog(sources):
-    unique = {}
+    observations = defaultdict(lambda: defaultdict(list))
     for path in sources:
         _, listed_year, fuel, _ = path.stem.split("-")
         with zipfile.ZipFile(path) as archive:
@@ -101,8 +132,17 @@ def jp_catalog(sources):
             for sheet_name, sheet in sheets(archive):
                 make = manufacturer(sheet_name.partition("_")[0])
                 models = []
+                drive_column = None
+                fuel_mode = None
                 for row in sheet.findall("./s:sheetData/s:row", NS):
                     values = dict(cells(row, strings))
+                    if int(row.attrib["r"]) <= 8:
+                        for column, raw_value in values.items():
+                            heading = clean(raw_value).replace(" ", "")
+                            if heading in {"駆動形式", "駆動方式", "駆動型式"}:
+                                drive_column = column
+                            if column == "K" and heading in FUEL_MODES:
+                                fuel_mode = FUEL_MODES[heading]
                     code = re.sub(r"\s", "", clean(values.get("D")))
                     size = liters(values.get("G"))
                     # Rows after a merged model-name cell inherit that model's name.
@@ -117,17 +157,47 @@ def jp_catalog(sources):
                         "C": "ディーゼルハイブリッド", "L": "プラグインハイブリッド",
                         "M": "ディーゼルプラグインハイブリッド",
                     }.get(code[1], JP_FUEL[fuel])
+                    specs = {
+                        "drive": DRIVE.get(clean(values.get(drive_column)).upper()),
+                        "transmission": clean(values.get("H")) or None,
+                        "seats": values.get("J"),
+                        "weight": values.get("I"),
+                    }
+                    if fuel_mode:
+                        specs[fuel_mode] = values.get("K")
                     for model in models:
                         prefix = next((prefix for prefix in (make, sheet_name) if model.casefold().startswith(prefix.casefold() + " ")), None)
                         model = model[len(prefix):].strip() if prefix else model
                         key = (make, model, code, powertrain, size)
-                        unique[key] = max(unique.get(key, 0), int(listed_year))
-    return [
-        (make, model, [f"mlit-{hashlib.sha256('|'.join(map(str, key)).encode()).hexdigest()[:16]}",
-                       None, code, powertrain, size, None, year])
-        for key, year in unique.items()
-        for make, model, code, powertrain, size in [key]
-    ]
+                        observations[key][int(listed_year)].append(specs)
+
+    entries = []
+    for key, editions in observations.items():
+        make, model, code, powertrain, size = key
+        year = max(editions)
+        rows = editions[year]
+        groups = defaultdict(list)
+        for row in rows:
+            group = (row["drive"], row["transmission"], numeric_range([row["seats"]], 0))
+            groups[group].append(row)
+
+        base_id = f"mlit-{hashlib.sha256('|'.join(map(str, key)).encode()).hexdigest()[:16]}"
+        if len(groups) == 1:
+            entries.append((make, model, [base_id, None, code, powertrain, size, None, year, specifications(rows)]))
+            continue
+
+        # Retain the previous type-level ID for rows already saved to a vehicle profile.
+        common_keys = ("drive", "transmission", "weight", "seats")
+        shared = [specifications(group_rows) for group_rows in groups.values()]
+        common = {key: shared[0][key] for key in common_keys
+                  if key in shared[0] and all(spec.get(key) == shared[0][key] for spec in shared)}
+        entries.append((make, model, [base_id, None, code, powertrain, size, None, year, common, True]))
+        for (drive, transmission, seats), group_rows in groups.items():
+            suffix = hashlib.sha256(repr((drive, transmission, seats)).encode()).hexdigest()[:10]
+            label = " · ".join(value for value in (drive, transmission, f"{seats}名" if seats else None) if value)
+            fields = [f"{base_id}-{suffix}", None, code, powertrain, size, label or None, year, specifications(group_rows)]
+            entries.append((make, model, fields))
+    return entries
 
 
 def write_catalog(name, entries):

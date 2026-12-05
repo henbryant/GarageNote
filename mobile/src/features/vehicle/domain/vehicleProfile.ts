@@ -1,3 +1,5 @@
+import type { VehicleSpecifications } from './vehicleSpecifications';
+
 export type VehicleInput = {
   name: string | null;
   manufacturer: string | null;
@@ -8,11 +10,13 @@ export type VehicleInput = {
   displacementLiters: number | null;
   notes: string | null;
   catalogId: string | null;
+  specifications: VehicleSpecifications;
 };
 
-export type VehicleProfile = VehicleInput & {
+export type VehicleProfile = Omit<VehicleInput, 'specifications'> & {
   id: string;
   photoUri: string | null;
+  specifications: VehicleSpecifications | null;
 };
 
 export const vehicleTitle = (vehicle: Pick<VehicleInput, 'name' | 'manufacturer' | 'model' | 'grade'>) =>
