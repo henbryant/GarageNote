@@ -11,6 +11,7 @@
       "bundleIdentifier": "com.henbryant.mobile"
     },
     "android": {
+      "package": "com.henbryant.mobile",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"

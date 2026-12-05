@@ -154,6 +154,8 @@ npx expo prebuild
 
 Android Studio でビルドしたい場合は、`npx expo prebuild` を実行してから `mobile/android/` を開きます。
 
+Firebase Analytics と Crashlytics の接続、開発ビルド、ダッシュボードでの確認は [Firebase 設定ガイド](docs/firebase-setup.md) を参照してください。
+
 ## QA
 
 手動 QA 項目は `codex/QA.md` にあります。主な確認観点は以下です。
