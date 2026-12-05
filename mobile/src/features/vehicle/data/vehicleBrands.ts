@@ -1,25 +1,17 @@
 import type { ImageSourcePropType } from 'react-native';
 
-export const brandCountryNames = {
-  JP: '日本',
-  DE: 'ドイツ',
-  IT: 'イタリア',
-  FR: 'フランス',
-  GB: 'イギリス',
-  US: 'アメリカ',
-  SE: 'スウェーデン',
-} as const;
+import { type BrandCountry, vehicleBrandDirectory } from './vehicleBrandDirectory';
 
-export type BrandCountry = keyof typeof brandCountryNames;
+export { brandCountryNames, type BrandCountry } from './vehicleBrandDirectory';
 
 type VehicleBrand = {
   country: BrandCountry;
   aliases: readonly string[];
-  logo: ImageSourcePropType;
+  logo?: ImageSourcePropType;
 };
 
 // 国は日本向け車両の製造地ではなく、ブランドの発祥国。
-export const vehicleBrands: Readonly<Record<string, VehicleBrand | undefined>> = {
+const brandsWithLogos: Record<string, VehicleBrand> = {
   Abarth: { country: 'IT', aliases: ['アバルト'], logo: require('../../../../assets/vehicle-brands/abarth.png') },
   'Alfa Romeo': { country: 'IT', aliases: ['アルファロメオ'], logo: require('../../../../assets/vehicle-brands/alfaromeo.png') },
   Audi: { country: 'DE', aliases: ['アウディ'], logo: require('../../../../assets/vehicle-brands/audi.png') },
@@ -47,7 +39,15 @@ export const vehicleBrands: Readonly<Record<string, VehicleBrand | undefined>> =
   日産: { country: 'JP', aliases: ['Nissan', 'ニッサン'], logo: require('../../../../assets/vehicle-brands/nissan.png') },
 };
 
-export const catalogSearchText = (value: string) => value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\s・-]+/g, '');
+const directoryEntries = (Object.entries(vehicleBrandDirectory) as [BrandCountry, (typeof vehicleBrandDirectory)[BrandCountry]][])
+  .flatMap(([country, entries]) => entries.map(([name, ...aliases]) => [name, { country, aliases }] as const));
+
+export const vehicleBrands: Readonly<Record<string, VehicleBrand | undefined>> = {
+  ...Object.fromEntries(directoryEntries),
+  ...brandsWithLogos,
+};
+
+export const catalogSearchText = (value: string) => value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\s・'’\-‐‑]+/g, '');
 
 export const findVehicleBrand = (manufacturer: string | null, displayName: string) => {
   const input = catalogSearchText(manufacturer || displayName);
