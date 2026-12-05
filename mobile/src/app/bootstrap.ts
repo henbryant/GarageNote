@@ -1,6 +1,7 @@
 import { enableScreens } from 'react-native-screens';
 import { initializeDatabase } from '../infrastructure/db/database';
 import { initializeNotifications } from '../infrastructure/notifications/notifications';
+import { useMonitoringStore } from './store/useMonitoringStore';
 import { useSettingsStore } from './store/useSettingsStore';
 
 export const bootstrapApp = async (onDatabaseReady: () => void) => {
@@ -8,6 +9,7 @@ export const bootstrapApp = async (onDatabaseReady: () => void) => {
   enableScreens();
   // DB初期化（スキーマ適用）
   await initializeDatabase();
+  void useMonitoringStore.getState().initialize();
   // 新規給油や通知同期の前に、端末に保存した設定を復元する。
   const settingsLoaded = await useSettingsStore.getState().loadPreferences()
     .then(() => true)

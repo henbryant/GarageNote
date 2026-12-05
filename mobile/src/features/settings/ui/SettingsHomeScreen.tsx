@@ -6,6 +6,7 @@ import { fuelOptions } from '../../fuel/ui/fuelLabels';
 import { Button, IconTile, Segments } from '../../../shared/components/Controls';
 import { Screen } from '../../../shared/components/Screen';
 import { colors, ui } from '../../../shared/theme';
+import { MonitoringSettings } from './MonitoringSettings';
 
 const fuelUnits = [
   { value: 'kmPerL', label: 'km/L' },
@@ -62,6 +63,7 @@ export const SettingsHomeScreen = ({ navigation }: NativeStackScreenProps<RootSt
         <Text accessibilityRole="header" style={ui.section}>燃費の表示単位</Text>
         <Segments options={fuelUnits} selected={fuelUnit} onSelect={(unit) => void setFuelUnit(unit).catch(showSaveError)} />
       </View>
+      <MonitoringSettings />
       <Button label="車両資料" icon="car" variant="secondary" onPress={() => navigation.navigate('VehicleNotes')} />
     </Screen>
   );
