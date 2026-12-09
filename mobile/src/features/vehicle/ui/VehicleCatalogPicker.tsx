@@ -17,9 +17,11 @@ const originOptions = [
 
 type OriginFilter = (typeof originOptions)[number]['value'];
 type CountryFilter = 'all' | Exclude<BrandCountry, 'JP'>;
-const countryOptions: readonly CountryFilter[] = ['all', ...(Object.keys(brandCountryNames) as BrandCountry[])
-  .filter((value): value is Exclude<BrandCountry, 'JP'> => value !== 'JP')];
-const countryLabel = (value: CountryFilter) => value === 'all' ? 'すべての国・地域' : brandCountryNames[value];
+const primaryCountries: readonly CountryFilter[] = ['all', 'DE', 'IT', 'FR', 'GB', 'US', 'SE'];
+const otherCountries = (Object.keys(brandCountryNames) as BrandCountry[]).filter(
+  (value): value is Exclude<BrandCountry, 'JP'> => value !== 'JP' && !primaryCountries.includes(value),
+);
+const countryLabel = (value: CountryFilter) => value === 'all' ? 'すべての国' : brandCountryNames[value];
 
 const variantYearLabel = ({ year, listedYear, specifications }: CatalogVehicle) => {
   if (specifications?.releaseMonth) return `${specifications.releaseMonth}発売`;
@@ -42,7 +44,7 @@ export const VehicleCatalogPicker = ({ onSelect, onManual, onClose }: {
 
   const options = useMemo(() => {
     if (countryOpen) {
-      return countryOptions.map((value) => ({
+      return otherCountries.map((value) => ({
         key: value,
         title: countryLabel(value),
         detail: '',
@@ -96,6 +98,7 @@ export const VehicleCatalogPicker = ({ onSelect, onManual, onClose }: {
 
   const title = countryOpen ? '国・地域を選択' : model ? '年式・グレード・型式を選択' : manufacturer ? '車種を選択' : 'メーカーを選択';
   const queryText = catalogSearchText(query);
+  const otherCountrySelected = !primaryCountries.includes(country);
   const results = options.filter(({ title, detail, aliases }) => (
     [title, detail, ...aliases].some((text) => catalogSearchText(text).includes(queryText))
   ));
@@ -125,10 +128,37 @@ export const VehicleCatalogPicker = ({ onSelect, onManual, onClose }: {
           </View>
           {!manufacturer && !countryOpen && <Segments options={originOptions} selected={origin} onSelect={setOrigin} />}
           {!manufacturer && !countryOpen && origin === 'foreign' && (
-            <Button label={`国・地域：${countryLabel(country)}`} variant="secondary" onPress={() => {
-              setQuery('');
-              setCountryOpen(true);
-            }} />
+            <View style={styles.countries}>
+              {primaryCountries.map((value) => {
+                const selected = country === value;
+                return (
+                  <Pressable
+                    key={value}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => setCountry(value)}
+                    style={({ pressed }) => [styles.country, selected && styles.countrySelected, pressed && ui.pressed]}
+                  >
+                    <Text style={[ui.label, selected && styles.countrySelectedText]}>{countryLabel(value)}</Text>
+                  </Pressable>
+                );
+              })}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={otherCountrySelected ? `その他の国・地域：${countryLabel(country)}` : 'その他の国・地域'}
+                accessibilityState={{ selected: otherCountrySelected }}
+                onPress={() => {
+                  setQuery('');
+                  setCountryOpen(true);
+                }}
+                style={({ pressed }) => [ui.row, styles.country, otherCountrySelected && styles.countrySelected, pressed && ui.pressed]}
+              >
+                <Text style={[ui.label, otherCountrySelected && styles.countrySelectedText]}>
+                  {otherCountrySelected ? countryLabel(country) : 'その他'}
+                </Text>
+                <Icon name="right" size={12} color={otherCountrySelected ? colors.surface : colors.olive} />
+              </Pressable>
+            </View>
           )}
           <Field
             label="候補を絞り込む"
@@ -181,6 +211,10 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 12, backgroundColor: '#1A211666' },
   dialog: { width: '100%', maxWidth: 480, height: '88%', maxHeight: 650, gap: 10 },
   header: { gap: 3 },
+  countries: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  country: { minHeight: 44, paddingHorizontal: 8, justifyContent: 'center', borderRadius: 12, backgroundColor: colors.soft },
+  countrySelected: { backgroundColor: colors.olive },
+  countrySelectedText: { color: colors.surface },
   list: { flex: 1 },
   options: { gap: 6 },
   option: { minHeight: 48, borderRadius: 12, padding: 10, backgroundColor: colors.background },
