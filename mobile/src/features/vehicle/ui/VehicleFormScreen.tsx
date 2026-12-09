@@ -9,7 +9,7 @@ import { ui } from '../../../shared/theme';
 import { findCatalogVehicle, type CatalogVehicle } from '../data/vehicleCatalog';
 import { VehicleRepository } from '../data/VehicleRepository';
 import type { VehicleProfile } from '../domain/vehicleProfile';
-import { cleanSpecifications, specificationFields, type VehicleSpecifications } from '../domain/vehicleSpecifications';
+import { cleanSpecifications, specificationFields, specificationsForProfile, type VehicleSpecifications } from '../domain/vehicleSpecifications';
 import { VehicleCatalogPicker } from './VehicleCatalogPicker';
 
 const textOrNull = (value: string) => value.trim() || null;
@@ -28,7 +28,7 @@ const vehicleFields = (profile?: VehicleProfile) => ({
 const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: () => void }) => {
   const [draft, setDraft] = useState(() => vehicleFields(profile));
   const [catalog, setCatalog] = useState(() => findCatalogVehicle(profile?.catalogId ?? null));
-  const [specifications, setSpecifications] = useState<VehicleSpecifications>(() => profile?.specifications ?? catalog?.specifications ?? {});
+  const [specifications, setSpecifications] = useState<VehicleSpecifications>(() => specificationsForProfile(profile?.specifications, catalog?.specifications));
   const [showSpecifications, setShowSpecifications] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const edit = (field: keyof typeof draft) => (value: string) => setDraft((current) => ({ ...current, [field]: value }));

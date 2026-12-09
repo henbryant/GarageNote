@@ -17,7 +17,8 @@ const toProfile = ({ specificationsJson, ...profile }: VehicleRow): VehicleProfi
   try {
     const stored = JSON.parse(specificationsJson);
     for (const { key } of specificationFields) {
-      if (typeof stored?.[key] === 'string') specifications[key] = stored[key];
+      const value = stored?.[key];
+      if (value === null || typeof value === 'string') specifications[key] = value;
     }
   } catch {
     // 資料の他の項目は、詳細諸元を読み込めなくても表示できるようにする。

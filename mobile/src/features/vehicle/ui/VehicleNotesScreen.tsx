@@ -11,7 +11,7 @@ import { findVehicleBrand } from '../data/vehicleBrands';
 import { findCatalogVehicle } from '../data/vehicleCatalog';
 import { VehicleRepository } from '../data/VehicleRepository';
 import { type VehicleProfile, vehicleTitle } from '../domain/vehicleProfile';
-import { specificationFields } from '../domain/vehicleSpecifications';
+import { specificationFields, specificationsForProfile } from '../domain/vehicleSpecifications';
 import { VehicleBrandLogo } from './VehicleBrandLogo';
 
 export const VehicleNotesScreen = ({ navigation }: NativeStackScreenProps<RootStackParamList, 'VehicleNotes'>) => {
@@ -66,7 +66,7 @@ export const VehicleNotesScreen = ({ navigation }: NativeStackScreenProps<RootSt
         const brand = findVehicleBrand(profile.manufacturer, title);
         const catalog = findCatalogVehicle(profile.catalogId);
         const sources = catalog ? [catalog.source, ...(catalog.additionalSources ?? [])] : [];
-        const specifications = profile.specifications ?? catalog?.specifications;
+        const specifications = specificationsForProfile(profile.specifications, catalog?.specifications);
         const specs = [
           { label: 'メーカー', value: profile.manufacturer },
           { label: '車種', value: profile.model },
@@ -78,10 +78,10 @@ export const VehicleNotesScreen = ({ navigation }: NativeStackScreenProps<RootSt
             value: profile.displacementLiters === null ? null : `${formatNumber(profile.displacementLiters)} L（${formatNumber(profile.displacementLiters * 1000)} cc）`,
           },
           { label: '車両仕様', value: catalog?.specifications?.transmission ? undefined : catalog?.configuration },
-          ...specificationFields.map(({ key, label }) => ({ label, value: specifications?.[key] })),
+          ...specificationFields.map(({ key, label }) => ({ label, value: specifications[key] })),
         ];
         const adjusted = specificationFields.some(({ key }) => (
-          catalog?.specifications?.[key] !== undefined && catalog.specifications[key] !== specifications?.[key]
+          catalog?.specifications?.[key] !== undefined && catalog.specifications[key] !== specifications[key]
         ));
 
         return (
@@ -108,7 +108,7 @@ export const VehicleNotesScreen = ({ navigation }: NativeStackScreenProps<RootSt
               ) : null)}
             </View>}
             {profile.notes && <Text style={ui.muted} selectable>{profile.notes}</Text>}
-            {adjusted && <Text style={ui.muted}>カタログから補完した諸元に編集済みの項目があります。</Text>}
+            {adjusted && <Text style={ui.muted}>現在の参照資料と異なる諸元が保存されています。</Text>}
             {sources.map((source) => (
               <Button key={source.url} label={source.label} variant="secondary" onPress={() => {
                 void Linking.openURL(source.url).catch(() => Alert.alert('資料を開けませんでした', '通信状況をご確認ください。'));

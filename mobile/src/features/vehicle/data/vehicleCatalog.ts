@@ -32,6 +32,10 @@ const toyotaPriusPhev: CatalogSource = {
   label: 'トヨタ公式発表（2023年プリウスPHEV）',
   url: 'https://global.toyota/jp/newsroom/toyota/38869540.html',
 };
+const toyotaPriusHevSpecifications: CatalogSource = {
+  label: 'トヨタ公式諸元（2023年プリウスHEV）',
+  url: 'https://toyota.jp/pages/contents/carlineup/archive/prius/2023-01/pdf/prius_main_s_202301.pdf#page=5',
+};
 const toyotaYaris: CatalogSource = {
   label: 'トヨタ公式諸元（2024年ヤリス）',
   url: 'https://toyota.jp/pages/contents/carlineup/archive/yaris/2024-01/pdf/yaris_main_s_202401_202502.pdf#page=14',
@@ -72,14 +76,25 @@ export const vehicleCatalog: readonly CatalogVehicle[] = [
   {
     id: 'toyota-prius-2023-z-hev', manufacturer: 'トヨタ', model: 'プリウス', year: 2023, grade: 'Z',
     powertrain: 'ハイブリッド', displacementLiters: 2.0, source: toyotaPrius,
+    additionalSources: [toyotaPriusHevSpecifications],
+    specifications: { enginePower: '112 kW（152 PS）', systemPower: '144 kW（196 PS）', peakTorque: '188 N·m（エンジン）' },
   },
   {
     id: 'toyota-prius-2023-u-hev', manufacturer: 'トヨタ', model: 'プリウス', year: 2023, grade: 'U',
     powertrain: 'ハイブリッド', displacementLiters: 1.8, source: toyotaPrius,
+    additionalSources: [toyotaPriusHevSpecifications],
+    specifications: { enginePower: '72 kW（98 PS）', peakTorque: '142 N·m（エンジン）' },
   },
   {
     id: 'toyota-prius-2023-z-phev', manufacturer: 'トヨタ', model: 'プリウス', year: 2023, grade: 'Z',
     powertrain: 'プラグインハイブリッド', displacementLiters: 2.0, source: toyotaPriusPhev,
+    additionalSources: [
+      { label: 'トヨタ公式発表（0–100 km/h加速）', url: 'https://global.toyota/en/newsroom/toyota/38869594.html' },
+      { label: 'トヨタ公式諸元（2023年3月プリウスPHEV）', url: 'https://toyota.jp/ucar/catalog/brand-TOYOTA/car-PRIUS/202303/10147875/' },
+    ],
+    specifications: {
+      enginePower: '111 kW（151 PS）', systemPower: '164 kW（223 PS）', peakTorque: '188 N·m（エンジン）', acceleration0To100: '6.7 秒',
+    },
   },
   {
     id: 'toyota-yaris-2024-z-hev', manufacturer: 'トヨタ', model: 'ヤリス', year: 2024, grade: 'Z',
@@ -108,6 +123,7 @@ export const vehicleCatalog: readonly CatalogVehicle[] = [
   ...['X', 'G'].map((grade): CatalogVehicle => ({
     id: `nissan-sakura-2022-${grade.toLowerCase()}`, manufacturer: '日産', model: 'サクラ', year: 2022, grade,
     powertrain: '電気', displacementLiters: null, source: nissanSakura,
+    specifications: { systemPower: '47 kW', peakTorque: '195 N·m' },
   })),
   ...['G', 'P'].map((grade): CatalogVehicle => ({
     id: `mitsubishi-ek-cross-ev-2022-${grade.toLowerCase()}`, manufacturer: '三菱', model: 'eKクロス EV', year: 2022, grade,

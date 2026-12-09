@@ -70,14 +70,15 @@ export const supplementalVehicles: readonly CatalogVehicle[] = [
       url: 'https://toyota.jp/ucar/catalog/brand-LEXUS/car-RX/202502/10156785/',
     },
     additionalSources: [
-      { label: 'レクサス公式カタログ（燃費内訳）', url: 'https://cpo.lexus.jp/resource/pdf/rx_202508.pdf#page=2' },
+      { label: 'レクサス公式諸元表（2025年2月・燃費内訳）', url: 'https://cpo.lexus.jp/resource/pdf/rx_202502.pdf#page=2' },
+      { label: 'レクサス公式カタログ（ハイブリッド出力）', url: 'https://lexus.jp/models/rx/pdf/rx_catalog.pdf#page=9' },
       { label: 'レクサス公式取扱説明書', url: 'https://manual.lexus.jp/pdf/rx/RX500h-RX350h_OM_JP_M48N85V_1_2502.pdf' },
     ],
     specifications: {
       drive: 'AWD（4WD）', steering: '右', transmission: 'Direct Shift-6AT', seats: '5', doors: '5',
       releaseMonth: '2025/02', dimensions: '4890 × 1920 × 1700', interior: '1915 × 1615 × 1205',
       weight: '2100', seatRows: '2', fuelWltc: '14.3', fuelWltcCity: '11.6', fuelWltcSuburban: '15.0',
-      fuelWltcHighway: '15.3',
+      fuelWltcHighway: '15.3', enginePower: '202 kW（275 PS）', systemPower: '273 kW（371 PS）', peakTorque: '460 N·m（エンジン）',
     },
   },
   {
@@ -88,22 +89,31 @@ export const supplementalVehicles: readonly CatalogVehicle[] = [
       label: 'ベントレー公式諸元',
       url: 'https://www.bentleymotors.com/jp/ja/models/continental-gt/continental-gt-speed.html',
     },
-    specifications: { dimensions: '4895 × 2187（ミラー含む） × 1397' },
+    specifications: {
+      dimensions: '4895 × 2187（ミラー含む） × 1397', enginePower: '441 kW（600 PS）', systemPower: '782 PS',
+      peakTorque: '1,000 N·m（システム）', acceleration0To100: '3.2 秒',
+    },
   },
   {
     id: 'rolls-royce-spectre-original',
     manufacturer: 'Rolls-Royce', model: 'Spectre', year: null, grade: null, powertrain: '電気', displacementLiters: null,
     source: {
-      label: 'ロールス・ロイス公式発表（発表時の諸元）',
-      url: 'https://newsroom.rolls-roycemotorcars.com/rolls-royce-spectre-unveiled-the-marques-first-fully-electric-motor-car',
+      label: 'ロールス・ロイス公式諸元（グローバル向け）',
+      url: 'https://newsroom.rolls-roycemotorcars.com/rolls-royce-spectre-the-rolls-royce-that-changes-everything/',
     },
-    specifications: { seats: '4', doors: '2', dimensions: '5453 × 2080 × 1559', weight: '2975' },
+    specifications: {
+      seats: '4', doors: '2', dimensions: '5490 × 2015 × 1575', weight: '2890',
+      systemPower: '430 kW', peakTorque: '900 N·m', acceleration0To100: '4.5 秒',
+    },
   },
   {
     id: 'aston-martin-db12-coupe',
     manufacturer: 'Aston Martin', model: 'DB12', year: null, grade: 'クーペ', powertrain: 'ガソリン', displacementLiters: 4.0,
     source: { label: 'アストンマーティン公式諸元', url: 'https://www.astonmartin.com/ja/models/db12' },
-    specifications: { transmission: 'ZF 8速AT', doors: '2', seats: '4', dimensions: '4725 × 2135（ミラー含む） × 1295' },
+    specifications: {
+      transmission: 'ZF 8速AT', doors: '2', seats: '4', dimensions: '4725 × 2135（ミラー含む） × 1295',
+      enginePower: '680 PS', peakTorque: '800 N·m', acceleration0To100: '3.6 秒',
+    },
   },
   {
     id: 'ferrari-purosangue-v12',
@@ -112,6 +122,9 @@ export const supplementalVehicles: readonly CatalogVehicle[] = [
       label: 'フェラーリ公式諸元（グローバル向け）',
       url: 'https://cdn.ferrari.com/cms/network/media/pdf/CS_Ferrari_Purosangue_EN.pdf#page=15',
     },
-    specifications: { drive: '4WD', transmission: '8速F1 DCT', doors: '4', seats: '4', dimensions: '4973 × 2028 × 1589' },
+    specifications: {
+      drive: '4WD', transmission: '8速F1 DCT', doors: '4', seats: '4', dimensions: '4973 × 2028 × 1589',
+      enginePower: '725 PS', peakTorque: '716 N·m', acceleration0To100: '3.3 秒',
+    },
   },
 ];
