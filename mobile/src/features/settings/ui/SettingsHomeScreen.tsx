@@ -6,6 +6,7 @@ import { fuelOptions } from '../../fuel/ui/fuelLabels';
 import { Button, IconTile, Segments } from '../../../shared/components/Controls';
 import { Screen } from '../../../shared/components/Screen';
 import { colors, ui } from '../../../shared/theme';
+import { HomeAppearanceSettings } from './HomeAppearanceSettings';
 import { MonitoringSettings } from './MonitoringSettings';
 
 const fuelUnits = [
@@ -23,7 +24,8 @@ export const SettingsHomeScreen = ({ navigation }: NativeStackScreenProps<RootSt
   const permitted = permissionStatus === 'granted';
 
   return (
-    <Screen>
+    <Screen keyboard>
+      <HomeAppearanceSettings />
       <View style={[ui.card, styles.card]}>
         <View style={ui.row}>
           <IconTile icon="bell" />

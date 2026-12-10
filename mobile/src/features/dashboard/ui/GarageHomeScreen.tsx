@@ -2,12 +2,13 @@ import { useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MainTabParamList, RootStackParamList } from '../../../app/navigation/types';
 import { useAnalyticsStore } from '../../../app/store/useAnalyticsStore';
 import { useExpirationStore } from '../../../app/store/useExpirationStore';
 import { useFuelStore } from '../../../app/store/useFuelStore';
 import { useMaintenanceStore } from '../../../app/store/useMaintenanceStore';
+import { useSettingsStore } from '../../../app/store/useSettingsStore';
 import { EmptyState, IconTile } from '../../../shared/components/Controls';
 import { Icon } from '../../../shared/components/Icon';
 import { Screen } from '../../../shared/components/Screen';
@@ -18,8 +19,7 @@ import { DeadlineBadge } from '../../expiration/ui/DeadlineBadge';
 import { expirationTypes } from '../../expiration/ui/expirationPresentation';
 import { compareLogs, LogRow, recordKey } from '../../fuel/ui/LogRow';
 import { RecordActions } from '../../fuel/ui/RecordActions';
-
-const garageHero = require('../../../../assets/garage-hero.jpg');
+import { HomePhoto } from './HomePhoto';
 
 export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabParamList, 'HomeTab'>) => {
   const stack = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
@@ -27,6 +27,7 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
   const { items: deadlines, load: loadDeadlines } = useExpirationStore();
   const { items: fuel, load: loadFuel } = useFuelStore();
   const { items: maintenance, load: loadMaintenance } = useMaintenanceStore();
+  const vehicleName = useSettingsStore((state) => state.homeVehicleName);
 
   const today = localDateString();
   const month = today.slice(0, 7);
@@ -56,7 +57,7 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
     <Screen edges="tab" footer={<RecordActions navigation={stack} />}>
       <View style={ui.row}>
         <View style={styles.brandIcon}><Icon name="car" color={colors.lime} /></View>
-        <Text accessibilityRole="header" style={[ui.title, ui.grow]}>GarageNote</Text>
+        <Text accessibilityRole="header" style={[ui.title, ui.grow]}>{vehicleName || 'GarageNote'}</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="設定"
@@ -73,7 +74,7 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
         onPress={() => navigation.navigate('AnalyticsTab')}
         style={({ pressed }) => [styles.hero, pressed && ui.pressed]}
       >
-        <Image source={garageHero} style={styles.heroImage} resizeMode="cover" />
+        <HomePhoto style={styles.heroImage} />
         <View style={[ui.row, styles.heroFooter]}>
           <View style={ui.grow}>
             <Text style={styles.heroLabel}>{Number(month.slice(5))}月の支出</Text>

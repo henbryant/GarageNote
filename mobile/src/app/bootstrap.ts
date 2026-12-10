@@ -1,3 +1,5 @@
+import { getPendingResultAsync } from 'expo-image-picker';
+import { Platform } from 'react-native';
 import { enableScreens } from 'react-native-screens';
 import { initializeDatabase } from '../infrastructure/db/database';
 import { initializeNotifications } from '../infrastructure/notifications/notifications';
@@ -19,6 +21,14 @@ export const bootstrapApp = async (onDatabaseReady: () => void) => {
     });
   onDatabaseReady();
   if (!settingsLoaded) return;
+  // Androidが写真選択中にActivityを再生成した場合は、選択済みの写真を復元する。
+  if (Platform.OS === 'android') {
+    void getPendingResultAsync().then((result) => {
+      if (result && 'canceled' in result && !result.canceled && result.assets[0]) {
+        return useSettingsStore.getState().setHomePhoto(result.assets[0].uri);
+      }
+    }).catch((error) => console.warn('Failed to recover the selected home photo:', error));
+  }
   if (useSettingsStore.getState().notificationsEnabled) await initializeNotifications();
   await useSettingsStore.getState().refreshPermissionStatus();
 };
