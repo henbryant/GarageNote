@@ -56,7 +56,6 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
   return (
     <Screen edges="tab" footer={<RecordActions navigation={stack} />}>
       <View style={ui.row}>
-        <View style={styles.brandIcon}><Icon name="car" color={colors.lime} /></View>
         <Text accessibilityRole="header" style={[ui.title, ui.grow]}>{vehicleName || 'GarageNote'}</Text>
         <Pressable
           accessibilityRole="button"
@@ -74,39 +73,35 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
         onPress={() => navigation.navigate('AnalyticsTab')}
         style={({ pressed }) => [styles.hero, pressed && ui.pressed]}
       >
-        <HomePhoto style={styles.heroImage} />
+        <HomePhoto style={[StyleSheet.absoluteFill, styles.heroImage]} />
         <View style={[ui.row, styles.heroFooter]}>
           <View style={ui.grow}>
-            <Text style={styles.heroLabel}>{Number(month.slice(5))}月の支出</Text>
-            <Text style={[ui.money, styles.heroAmount]}>{amountText}</Text>
-            {!monthSummary && summaryStatus === 'error' && <Text style={styles.heroLabel}>集計できませんでした</Text>}
+            <Text style={[styles.heroLabel, styles.heroTextShadow]}>{Number(month.slice(5))}月の支出</Text>
+            <Text style={[ui.money, styles.heroAmount, styles.heroTextShadow]}>{amountText}</Text>
+            {!monthSummary && summaryStatus === 'error' && <Text style={[styles.heroLabel, styles.heroTextShadow]}>集計できませんでした</Text>}
           </View>
           <View style={styles.heroArrow}><Icon name="arrow" size={19} /></View>
         </View>
       </Pressable>
 
-      <View style={styles.group}>
-        <Text accessibilityRole="header" style={ui.section}>{overdue ? '対応が必要な期限' : '直近の期限'}</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            if (priorityDeadline) {
-              stack.navigate('ExpirationEdit', { type: priorityDeadline.type });
-            } else {
-              navigation.navigate('ExpirationTab');
-            }
-          }}
-          style={({ pressed }) => [ui.card, ui.row, pressed && ui.pressed]}
-        >
-          <IconTile icon={deadlineType?.icon ?? 'calendar'} />
-          <View style={ui.grow}>
-            <Text style={ui.label}>{deadlineType?.label ?? '期限を設定'}</Text>
-            <Text style={ui.muted}>{priorityDeadline ? formatDate(priorityDeadline.expirationDate) : '車検・保険・タイヤ交換'}</Text>
-          </View>
-          {priorityDeadline && <DeadlineBadge date={priorityDeadline.expirationDate} />}
-          <Icon name="right" size={16} color={colors.muted} />
-        </Pressable>
-      </View>
+      {priorityDeadline && (
+        <View style={styles.group}>
+          <Text accessibilityRole="header" style={ui.section}>{overdue ? '対応が必要な期限' : '直近の期限'}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => stack.navigate('ExpirationEdit', { type: priorityDeadline.type })}
+            style={({ pressed }) => [ui.card, ui.row, pressed && ui.pressed]}
+          >
+            <IconTile icon={deadlineType?.icon ?? 'calendar'} />
+            <View style={ui.grow}>
+              <Text style={ui.label}>{deadlineType?.label ?? '期限'}</Text>
+              <Text style={ui.muted}>{formatDate(priorityDeadline.expirationDate)}</Text>
+            </View>
+            <DeadlineBadge date={priorityDeadline.expirationDate} />
+            <Icon name="right" size={16} color={colors.muted} />
+          </Pressable>
+        </View>
+      )}
 
       <View style={styles.group}>
         <View style={ui.row}>
@@ -129,13 +124,13 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
 };
 
 const styles = StyleSheet.create({
-  brandIcon: { width: 43, height: 43, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
   settings: { width: 46, height: 46, borderRadius: 15, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  hero: { backgroundColor: '#1B2118', borderRadius: 24, overflow: 'hidden' },
-  heroImage: { width: '100%', height: 152 },
-  heroFooter: { paddingHorizontal: 18, paddingVertical: 13, backgroundColor: '#232C1E' },
+  hero: { minHeight: 230, justifyContent: 'flex-end', backgroundColor: '#1B2118', borderRadius: 24, overflow: 'hidden' },
+  heroImage: { width: '100%', height: '100%' },
+  heroFooter: { paddingHorizontal: 18, paddingVertical: 13 },
   heroLabel: { color: '#D9E6CD', fontSize: 13, fontWeight: '700' },
   heroAmount: { color: '#FFFFFF' },
+  heroTextShadow: { textShadowColor: '#11170F', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
   heroArrow: { backgroundColor: colors.lime, width: 39, height: 39, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   group: { gap: 8 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
