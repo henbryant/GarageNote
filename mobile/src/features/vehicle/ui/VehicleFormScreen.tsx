@@ -6,13 +6,15 @@ import { Button, EmptyState, Field } from '../../../shared/components/Controls';
 import { RecordForm } from '../../../shared/components/RecordForm';
 import { Screen } from '../../../shared/components/Screen';
 import { ui } from '../../../shared/theme';
-import { findCatalogVehicle, type CatalogVehicle } from '../data/vehicleCatalog';
+import { catalogForVehicle, findCatalogVehicleForProfile, type CatalogVehicle } from '../data/vehicleCatalog';
 import { VehicleRepository } from '../data/VehicleRepository';
 import type { VehicleProfile } from '../domain/vehicleProfile';
-import { cleanSpecifications, specificationFields, specificationsForProfile, type VehicleSpecifications } from '../domain/vehicleSpecifications';
+import { cleanSpecifications, specificationFields, specificationsForProfile, withoutCatalogDefaults, type VehicleSpecifications } from '../domain/vehicleSpecifications';
 import { VehicleCatalogPicker } from './VehicleCatalogPicker';
 
 const textOrNull = (value: string) => value.trim() || null;
+
+const emptySpecificationDraft = { stored: null, edits: {} };
 
 const vehicleFields = (profile?: VehicleProfile) => ({
   name: profile?.name ?? '',
@@ -26,9 +28,15 @@ const vehicleFields = (profile?: VehicleProfile) => ({
 });
 
 const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: () => void }) => {
-  const [draft, setDraft] = useState(() => vehicleFields(profile));
-  const [catalog, setCatalog] = useState(() => findCatalogVehicle(profile?.catalogId ?? null));
-  const [specifications, setSpecifications] = useState<VehicleSpecifications>(() => specificationsForProfile(profile?.specifications, catalog?.specifications));
+  const [catalog, setCatalog] = useState(() => profile && findCatalogVehicleForProfile(profile));
+  const [draft, setDraft] = useState(() => ({
+    ...vehicleFields(profile),
+    displacementLiters: (profile?.displacementLiters ?? catalog?.displacementLiters)?.toString() ?? '',
+  }));
+  const [specificationDraft, setSpecificationDraft] = useState<{
+    stored: VehicleSpecifications | null;
+    edits: VehicleSpecifications;
+  }>(() => ({ ...emptySpecificationDraft, stored: profile?.specifications ?? null }));
   const [showSpecifications, setShowSpecifications] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const edit = (field: keyof typeof draft) => (value: string) => setDraft((current) => ({ ...current, [field]: value }));
@@ -44,7 +52,8 @@ const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: 
       displacementLiters: vehicle.displacementLiters?.toString() ?? '',
     }));
     setCatalog(vehicle);
-    setSpecifications(vehicle.specifications ?? {});
+    setSpecificationDraft(emptySpecificationDraft);
+    setShowSpecifications(!!vehicle.specifications && Object.keys(vehicle.specifications).length > 0);
     setPickerOpen(false);
   };
 
@@ -52,7 +61,7 @@ const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: 
     if (manufacturer !== draft.manufacturer.trim() || (model !== undefined && model !== draft.model.trim())) {
       setDraft((current) => ({ ...vehicleFields(), manufacturer, model: model ?? '', name: current.name, notes: current.notes }));
       setCatalog(undefined);
-      setSpecifications({});
+      setSpecificationDraft(emptySpecificationDraft);
     }
     setPickerOpen(false);
   };
@@ -62,23 +71,28 @@ const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: 
   const liters = displacement ? Number(displacement) : null;
 
   // 資料の出典は、保存する仕様がカタログと一致するときだけ紐づける。
-  const source = catalog
-    && draft.manufacturer.trim() === catalog.manufacturer
-    && draft.model.trim() === catalog.model
-    && (catalog.modelOnly || (
-      (catalog.year === null || Number(year) === catalog.year)
-      && textOrNull(draft.grade) === catalog.grade
-      && textOrNull(draft.powertrain) === catalog.powertrain
-      && liters === catalog.displacementLiters
-    ))
-    ? catalog
-    : undefined;
+  const identity = {
+    manufacturer: textOrNull(draft.manufacturer),
+    model: textOrNull(draft.model),
+    year: year === null ? null : Number(year),
+    grade: textOrNull(draft.grade),
+    powertrain: textOrNull(draft.powertrain),
+    displacementLiters: liters,
+  };
+  const source = catalogForVehicle(identity, catalog);
+  const sameVariant = source === catalog || (source && catalog
+    && source.manufacturer === catalog.manufacturer && source.model === catalog.model && source.grade === catalog.grade);
+  // 別の車両に変更した場合も、ユーザーが入力した諸元は保持する。
+  const stored = sameVariant ? specificationDraft.stored : withoutCatalogDefaults(specificationDraft.stored, catalog?.specifications);
+  const specifications = {
+    ...specificationsForProfile(stored, source?.specifications, source?.backfillFields),
+    ...specificationDraft.edits,
+  };
 
   const save = async () => {
     const name = textOrNull(draft.name);
-    const model = textOrNull(draft.model);
     const notes = draft.notes.trim() ? draft.notes : null;
-    if (!name && !model && !(profile && (notes || profile.photoUri))) {
+    if (!name && !identity.model && !(profile && (notes || profile.photoUri))) {
       Alert.alert('車両を確認してください', '車種か表示名を入力してください。');
       return false;
     }
@@ -91,15 +105,11 @@ const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: 
       return false;
     }
 
+    const valuesToSave = source?.backfillFields ? { ...stored, ...specificationDraft.edits } : specifications;
     await VehicleRepository.save({
-      name, model, notes,
-      manufacturer: textOrNull(draft.manufacturer),
-      year: year === null ? null : Number(year),
-      grade: textOrNull(draft.grade),
-      powertrain: textOrNull(draft.powertrain),
-      displacementLiters: liters,
+      ...identity, name, notes,
       catalogId: source?.id ?? null,
-      specifications: cleanSpecifications(specifications),
+      specifications: cleanSpecifications(valuesToSave, source?.backfillFields ?? catalog?.backfillFields),
     }, profile?.id);
     return true;
   };
@@ -126,7 +136,7 @@ const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: 
       <Field label="動力方式" placeholder="例 ガソリン" value={draft.powertrain} onChangeText={edit('powertrain')} />
       <Field
         label="排気量 (L)"
-        placeholder="例 3.0"
+        placeholder={source?.displacementLiters?.toString() ?? '例 3.0'}
         value={draft.displacementLiters}
         onChangeText={edit('displacementLiters')}
         keyboardType="decimal-pad"
@@ -144,7 +154,7 @@ const VehicleForm = ({ profile, onSaved }: { profile?: VehicleProfile; onSaved: 
           label={label}
           placeholder={placeholder}
           value={specifications[key] ?? ''}
-          onChangeText={(value) => setSpecifications((current) => ({ ...current, [key]: value }))}
+          onChangeText={(value) => setSpecificationDraft((current) => ({ ...current, edits: { ...current.edits, [key]: value } }))}
         />
       ))}
       {pickerOpen && <VehicleCatalogPicker onSelect={selectVehicle} onManual={enterManually} onClose={() => setPickerOpen(false)} />}

@@ -1,5 +1,6 @@
+import type { VehicleInput } from '../domain/vehicleProfile';
 import type { VehicleSpecifications } from '../domain/vehicleSpecifications';
-import { vehicleBrands } from './vehicleBrands';
+import { catalogSearchText, vehicleBrands } from './vehicleBrands';
 import { lineupVehicles, supplementalVehicles } from './vehicleCatalogSupplement';
 
 type CatalogSource = { label: string; url: string };
@@ -14,9 +15,11 @@ export type CatalogVehicle = {
   displacementLiters: number | null;
   configuration?: string | null;
   listedYear?: number;
+  publicationMonth?: string;
   source: CatalogSource;
   additionalSources?: readonly CatalogSource[];
   specifications?: VehicleSpecifications;
+  backfillFields?: readonly (keyof VehicleSpecifications)[];
   modelOnly?: boolean;
 };
 
@@ -24,6 +27,68 @@ const porscheJapan: CatalogSource = {
   label: 'ポルシェジャパン公式発表（2017年4月・日本向け）',
   url: 'https://kyodonewsprwire.jp/release/201704201072',
 };
+const porscheSportTurismoSpecifications: CatalogSource = {
+  label: 'ポルシェ公式カタログ（初期型の性能諸元）',
+  url: 'https://porsche.fi/wp-content/uploads/2019/12/Panamera-ST-09-2017.pdf#page=80',
+};
+const panameraBackfillFields = ['drive', 'steering', 'transmission', 'dimensions', 'seats', 'doors'] as const;
+const panamera4SportTurismo: CatalogVehicle = {
+  id: 'porsche-panamera-4-st-jp', manufacturer: 'Porsche', model: 'Panamera', year: null, grade: '4 Sport Turismo',
+  powertrain: 'ガソリン', displacementLiters: 2.995, configuration: '前期型 · 8速PDK', source: porscheJapan,
+  additionalSources: [porscheSportTurismoSpecifications, {
+    label: 'GAZOO 車両カタログ（2017年4月・日本仕様）',
+    url: 'https://gazoo.com/catalog/maker/PORSCHE/PANAMERA/201607/10111513/',
+  }],
+  specifications: {
+    drive: '4WD', steering: '右', transmission: '8速PDK', dimensions: '5049 × 1937 × 1428', seats: '5', doors: '5',
+    enginePower: '243 kW（330 PS）', peakTorque: '450 N·m',
+    acceleration0To100: '5.5 秒（スポーツクロノのローンチコントロール使用時 5.3 秒）',
+  },
+  backfillFields: panameraBackfillFields,
+};
+const panamera4SportTurismo2019: CatalogVehicle = {
+  ...panamera4SportTurismo,
+  id: 'porsche-panamera-4-st-2019-jp', year: 2019,
+  source: {
+    label: 'GAZOO 車両カタログ（2019年10月・日本仕様）',
+    url: 'https://gazoo.com/catalog/maker/PORSCHE/PANAMERA/201607/10126542/',
+  },
+  additionalSources: [porscheJapan, porscheSportTurismoSpecifications],
+  specifications: {
+    ...panamera4SportTurismo.specifications,
+    dimensions: '5050 × 1935 × 1430',
+  },
+};
+const panameraSportTurismoVersions = [
+  {
+    id: 'porsche-panamera-4s-st-jp', grade: '4S Sport Turismo', powertrain: 'ガソリン', displacementLiters: 2.894,
+    specifications: {
+      dimensions: '5049 × 1937 × 1428', enginePower: '324 kW（440 PS）', peakTorque: '550 N·m',
+      acceleration0To100: '4.4 秒（スポーツクロノのローンチコントロール使用時 4.2 秒）',
+    },
+  },
+  {
+    id: 'porsche-panamera-4eh-st-jp', grade: '4 E-Hybrid Sport Turismo', powertrain: 'プラグインハイブリッド', displacementLiters: 2.894,
+    specifications: {
+      dimensions: '5049 × 1937 × 1428', systemPower: '340 kW（462 PS）', peakTorque: '700 N·m（システム）',
+      acceleration0To100: '4.6 秒（ローンチコントロール使用時）',
+    },
+  },
+  {
+    id: 'porsche-panamera-turbo-st-jp', grade: 'Turbo Sport Turismo', powertrain: 'ガソリン', displacementLiters: 3.996,
+    specifications: {
+      dimensions: '5049 × 1937 × 1432', enginePower: '404 kW（550 PS）', peakTorque: '770 N·m',
+      acceleration0To100: '3.8 秒（スポーツクロノのローンチコントロール使用時 3.6 秒）',
+    },
+  },
+].map((variant): CatalogVehicle => ({
+  ...variant, manufacturer: 'Porsche', model: 'Panamera', year: null, configuration: '前期型 · 8速PDK',
+  source: porscheJapan, additionalSources: [porscheSportTurismoSpecifications], backfillFields: panameraBackfillFields,
+  specifications: { drive: '4WD', transmission: '8速PDK', ...variant.specifications },
+}));
+const panameraSportTurismoIds = new Set([
+  panamera4SportTurismo.id, panamera4SportTurismo2019.id, ...panameraSportTurismoVersions.map(({ id }) => id),
+]);
 const toyotaPrius: CatalogSource = {
   label: 'トヨタ公式発表（2023年プリウスHEV）',
   url: 'https://global.toyota/jp/newsroom/toyota/38482486.html',
@@ -64,15 +129,9 @@ const toyotaBz4x: CatalogSource = {
 
 export const vehicleCatalog: readonly CatalogVehicle[] = [
   ...supplementalVehicles,
-  ...[
-    { grade: '4 Sport Turismo', powertrain: 'ガソリン', id: '4' },
-    { grade: '4S Sport Turismo', powertrain: 'ガソリン', id: '4s' },
-    { grade: '4 E-Hybrid Sport Turismo', powertrain: 'プラグインハイブリッド', id: '4eh' },
-    { grade: 'Turbo Sport Turismo', powertrain: 'ガソリン', id: 'turbo' },
-  ].map(({ id, grade, powertrain }): CatalogVehicle => ({
-    id: `porsche-panamera-${id}-st-jp`, manufacturer: 'Porsche', model: 'Panamera', year: null, grade,
-    powertrain, displacementLiters: null, configuration: '8速PDK', source: porscheJapan,
-  })),
+  panamera4SportTurismo2019,
+  panamera4SportTurismo,
+  ...panameraSportTurismoVersions,
   {
     id: 'toyota-prius-2023-z-hev', manufacturer: 'トヨタ', model: 'プリウス', year: 2023, grade: 'Z',
     powertrain: 'ハイブリッド', displacementLiters: 2.0, source: toyotaPrius,
@@ -135,6 +194,28 @@ export const vehicleCatalog: readonly CatalogVehicle[] = [
   })),
 ];
 
+type GuideVehicle = [
+  id: string, manufacturer: string, model: string, trim: string | null, code: string | null,
+  powertrain: string, displacementLiters: number | null, edition: string, page: number, specifications: VehicleSpecifications,
+];
+type MobilityGuideData = { editions: Record<string, { month: string; url: string }>; vehicles: GuideVehicle[] };
+
+let guideVehicles: readonly CatalogVehicle[] | undefined;
+const getGuideVehicles = () => {
+  if (!guideVehicles) {
+    const { editions, vehicles }: MobilityGuideData = require('./catalog/mobility-guide.json');
+    guideVehicles = vehicles.map(([id, manufacturer, model, trim, code, powertrain, displacementLiters, edition, page, specifications]) => ({
+      id, manufacturer, model, year: null, grade: [trim, code].filter(Boolean).join(' · ') || null,
+      powertrain, displacementLiters, specifications, publicationMonth: editions[edition].month,
+      source: {
+        label: `環境省 次世代自動車ガイドブック ${edition}（GarageNote加工）`,
+        url: `${editions[edition].url}#page=${page}`,
+      },
+    }));
+  }
+  return guideVehicles;
+};
+
 type CatalogRow = [
   id: string, year: number | null, grade: string | null, powertrain: string | null,
   displacementLiters: number | null, configuration: string | null, listedYear: number,
@@ -156,12 +237,14 @@ export const getCatalogManufacturers = () => sortedNames([
   ...Object.keys(vehicleBrands),
   ...vehicleCatalog.map((entry) => entry.manufacturer),
   ...lineupVehicles.map((entry) => entry.manufacturer),
+  ...getGuideVehicles().map((entry) => entry.manufacturer),
   ...Object.keys(catalogIndex()),
 ]);
 
 export const getCatalogModels = (manufacturer: string) => sortedNames([
   ...vehicleCatalog.filter((entry) => entry.manufacturer === manufacturer).map((entry) => entry.model),
   ...lineupVehicles.filter((entry) => entry.manufacturer === manufacturer).map((entry) => entry.model),
+  ...getGuideVehicles().filter((entry) => entry.manufacturer === manufacturer).map((entry) => entry.model),
   ...Object.keys(catalogIndex()[manufacturer] ?? {}),
 ]);
 
@@ -180,15 +263,18 @@ export const getCatalogVariants = (manufacturer: string, model: string) => {
   const matches = (entry: CatalogVehicle) => entry.manufacturer === manufacturer && entry.model === model;
   const variants = [
     ...vehicleCatalog.filter(matches),
+    ...getGuideVehicles().filter(matches),
     ...(catalogIndex()[manufacturer]?.[model] ?? []).filter((row) => !row[8]).map((row) => toVehicle(manufacturer, model, row)),
   ];
   if (!variants.length) return lineupVehicles.filter(matches);
-  return variants.sort((a, b) => (b.year ?? b.listedYear ?? 0) - (a.year ?? a.listedYear ?? 0)
-    || (b.specifications?.releaseMonth ?? '').localeCompare(a.specifications?.releaseMonth ?? ''));
+  const date = (entry: CatalogVehicle) => entry.specifications?.releaseMonth ?? entry.publicationMonth
+    ?? (entry.year || entry.listedYear ? `${entry.year ?? entry.listedYear}` : '');
+  return variants.sort((a, b) => date(b).localeCompare(date(a)));
 };
 
 export const findCatalogVehicle = (id: string | null): CatalogVehicle | undefined => {
   if (!id) return undefined;
+  if (id.startsWith('moe-')) return getGuideVehicles().find((vehicle) => vehicle.id === id);
   if (!id.startsWith('mlit-')) {
     return vehicleCatalog.find((vehicle) => vehicle.id === id) ?? lineupVehicles.find((vehicle) => vehicle.id === id);
   }
@@ -198,4 +284,44 @@ export const findCatalogVehicle = (id: string | null): CatalogVehicle | undefine
       if (row) return toVehicle(manufacturer, model, row);
     }
   }
+};
+
+type VehicleIdentity = Pick<VehicleInput, 'manufacturer' | 'model' | 'year' | 'grade' | 'powertrain' | 'displacementLiters'>;
+
+const matchesCatalogVehicle = (vehicle: VehicleIdentity, catalog: CatalogVehicle) => {
+  if (panameraSportTurismoIds.has(catalog.id)) {
+    const matchesYear = catalog.year === null
+      ? vehicle.year === null || (vehicle.year >= 2017 && vehicle.year <= 2019)
+        || (vehicle.year === 2020 && vehicle.displacementLiters === catalog.displacementLiters)
+      : vehicle.year === catalog.year;
+    return matchesYear
+      && catalogSearchText(vehicle.manufacturer ?? '') === 'porsche'
+      && catalogSearchText(vehicle.model ?? '') === 'panamera'
+      && catalogSearchText(vehicle.grade ?? '') === catalogSearchText(catalog.grade ?? '')
+      && (vehicle.powertrain === null || vehicle.powertrain === catalog.powertrain || (catalog.powertrain === 'ガソリン' && vehicle.powertrain === 'ハイオク'))
+      && (vehicle.displacementLiters === null || vehicle.displacementLiters === catalog.displacementLiters
+        || (catalog.displacementLiters === 2.995 && vehicle.displacementLiters === 3));
+  }
+  return vehicle.manufacturer === catalog.manufacturer && vehicle.model === catalog.model
+    && (catalog.modelOnly || (
+      (catalog.year === null || vehicle.year === catalog.year)
+      && vehicle.grade === catalog.grade
+      && vehicle.powertrain === catalog.powertrain
+      && vehicle.displacementLiters === catalog.displacementLiters
+    ));
+};
+
+export const catalogForVehicle = (vehicle: VehicleIdentity, catalog?: CatalogVehicle) => {
+  const matchingCatalog = catalog && matchesCatalogVehicle(vehicle, catalog) ? catalog : undefined;
+  if (!matchingCatalog || panameraSportTurismoIds.has(matchingCatalog.id)) {
+    if (matchesCatalogVehicle(vehicle, panamera4SportTurismo2019)) return panamera4SportTurismo2019;
+  }
+  return matchingCatalog;
+};
+
+export const findCatalogVehicleForProfile = (profile: VehicleIdentity & Pick<VehicleInput, 'catalogId'>) => {
+  const catalog = findCatalogVehicle(profile.catalogId);
+  // 従来の保存済み資料には、カタログのIDだけが残っている場合がある。
+  if (catalog && !panameraSportTurismoIds.has(catalog.id)) return catalog;
+  return catalogForVehicle(profile, catalog);
 };

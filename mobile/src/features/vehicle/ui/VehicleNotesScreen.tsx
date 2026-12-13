@@ -8,7 +8,7 @@ import { Screen } from '../../../shared/components/Screen';
 import { colors, ui } from '../../../shared/theme';
 import { formatNumber } from '../../../shared/utils/format';
 import { findVehicleBrand } from '../data/vehicleBrands';
-import { findCatalogVehicle } from '../data/vehicleCatalog';
+import { findCatalogVehicleForProfile } from '../data/vehicleCatalog';
 import { VehicleRepository } from '../data/VehicleRepository';
 import { type VehicleProfile, vehicleTitle } from '../domain/vehicleProfile';
 import { specificationFields, specificationsForProfile } from '../domain/vehicleSpecifications';
@@ -64,9 +64,10 @@ export const VehicleNotesScreen = ({ navigation }: NativeStackScreenProps<RootSt
       {profiles.map((profile) => {
         const title = vehicleTitle(profile);
         const brand = findVehicleBrand(profile.manufacturer, title);
-        const catalog = findCatalogVehicle(profile.catalogId);
+        const catalog = findCatalogVehicleForProfile(profile);
         const sources = catalog ? [catalog.source, ...(catalog.additionalSources ?? [])] : [];
-        const specifications = specificationsForProfile(profile.specifications, catalog?.specifications);
+        const specifications = specificationsForProfile(profile.specifications, catalog?.specifications, catalog?.backfillFields);
+        const displacementLiters = profile.displacementLiters ?? catalog?.displacementLiters;
         const specs = [
           { label: 'メーカー', value: profile.manufacturer },
           { label: '車種', value: profile.model },
@@ -75,7 +76,7 @@ export const VehicleNotesScreen = ({ navigation }: NativeStackScreenProps<RootSt
           { label: 'エンジン・動力方式', value: profile.powertrain },
           {
             label: '排気量',
-            value: profile.displacementLiters === null ? null : `${formatNumber(profile.displacementLiters)} L（${formatNumber(profile.displacementLiters * 1000)} cc）`,
+            value: displacementLiters == null ? null : `${formatNumber(displacementLiters)} L（${formatNumber(displacementLiters * 1000)} cc）`,
           },
           { label: '車両仕様', value: catalog?.specifications?.transmission ? undefined : catalog?.configuration },
           ...specificationFields.map(({ key, label }) => ({ label, value: specifications[key] })),

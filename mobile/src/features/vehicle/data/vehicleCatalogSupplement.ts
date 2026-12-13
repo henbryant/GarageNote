@@ -60,7 +60,80 @@ export const lineupVehicles: readonly CatalogVehicle[] = officialLineups.flatMap
   }))
 ));
 
+const ariyaLimited = [
+  { id: 'b6', grade: 'B6 limited', drive: 'FF', power: 160, torque: 300, acceleration: 7.5 },
+  { id: 'b9', grade: 'B9 limited', drive: 'FF', power: 178, torque: 300, acceleration: 7.6 },
+  { id: 'b6-e4orce', grade: 'B6 e-4ORCE limited', drive: '4WD', power: 250, torque: 560, acceleration: 5.4 },
+  { id: 'b9-e4orce', grade: 'B9 e-4ORCE limited', drive: '4WD', power: 290, torque: 600, acceleration: 5.1 },
+].map(({ id, grade, drive, power, torque, acceleration }): CatalogVehicle => ({
+  id: `nissan-ariya-limited-${id}-jp`, manufacturer: '日産', model: 'アリア', year: null, grade,
+  publicationMonth: '2021/06', powertrain: '電気', displacementLiters: null,
+  source: { label: '日産公式発表（アリア limited・日本仕様）', url: 'https://global.nissannews.com/ja-JP/releases/210604-00-j' },
+  specifications: {
+    dimensions: '4595 × 1850 × 1655', drive, seats: '5',
+    systemPower: `${power} kW`, peakTorque: `${torque} N·m`, acceleration0To100: `${acceleration} 秒`,
+  },
+  additionalSources: [{
+    label: '日産公式諸元表（アリア limited）',
+    url: 'https://history.nissan.co.jp/ARCHIVES/PDF/ARIYA/FE0/20210604/ariya_limited_specificationssheet.pdf#page=1',
+  }],
+}));
+
+const bydElectricVehicles = [
+  { id: 'seal', model: 'SEAL', grade: 'RWD', drive: '後輪駆動', dimensions: '4800 × 1875 × 1460', weight: '2100', power: '230 kW（312 PS）', torque: '360', seconds: '5.9' },
+  { id: 'seal-awd', model: 'SEAL', grade: 'AWD', drive: '4WD', dimensions: '4800 × 1875 × 1460', weight: '2210', power: '前 160 kW（217 PS）／後 230 kW（312 PS）', torque: '前 310／後 360', seconds: '3.8' },
+  { id: 'sealion7', model: 'SEALION 7', grade: 'RWD', drive: '後輪駆動', dimensions: '4830 × 1925 × 1620', weight: '2230', power: '230 kW（312 PS）', torque: '380', seconds: '6.7' },
+  { id: 'sealion7-awd', model: 'SEALION 7', grade: 'AWD', drive: '4WD', dimensions: '4830 × 1925 × 1620', weight: '2340', power: '前 160 kW（217 PS）／後 230 kW（312 PS）', torque: '前 310／後 380', seconds: '4.5' },
+].map(({ id, model, grade, drive, dimensions, weight, power, torque, seconds }): CatalogVehicle => ({
+  id: `byd-${id}-jp`, manufacturer: 'BYD', model, year: null, grade, powertrain: '電気', displacementLiters: null,
+  source: {
+    label: `BYD公式諸元（${model}・日本仕様）`,
+    url: `https://byd.co.jp/e-life/cars/${model === 'SEAL' ? 'seal' : 'sealion7'}/`,
+  },
+  specifications: { drive, dimensions, weight, seats: '5', systemPower: power, peakTorque: `${torque} N·m`, acceleration0To100: `${seconds} 秒` },
+}));
+
 export const supplementalVehicles: readonly CatalogVehicle[] = [
+  ...ariyaLimited,
+  ...bydElectricVehicles,
+  {
+    id: 'byd-atto3-202504-jp', manufacturer: 'BYD', model: 'ATTO 3', year: null, grade: 'ZAA-SC2EXSQ',
+    publicationMonth: '2025/04', powertrain: '電気', displacementLiters: null,
+    source: { label: 'BYD公式カタログ（ATTO 3・日本仕様）', url: 'https://byd.co.jp/e-life/cars/pdf/BYD_ATTO3_catalog.pdf#page=16' },
+    specifications: {
+      dimensions: '4455 × 1875 × 1615', weight: '1750', drive: 'FF', seats: '5', steering: '右', transmission: '1段固定式',
+      systemPower: '150 kW（204 PS）', peakTorque: '310 N·m', acceleration0To100: '7.3 秒',
+    },
+  },
+  {
+    id: 'byd-sealion6-fwd-jp', manufacturer: 'BYD', model: 'SEALION 6', year: null, grade: 'DM-i',
+    powertrain: 'プラグインハイブリッド', displacementLiters: 1.498,
+    source: { label: 'BYD公式諸元（SEALION 6・日本仕様）', url: 'https://byd.co.jp/e-life/cars/sealion6/' },
+    specifications: {
+      dimensions: '4775 × 1890 × 1670', drive: 'FF', weight: '1940', seats: '5', fuelWltc: '22.4',
+      enginePower: '72 kW', systemPower: '145 kW（モーター）', peakTorque: '122 N·m（エンジン）／300 N·m（モーター）', acceleration0To100: '8.5 秒',
+    },
+  },
+  {
+    id: 'byd-sealion6-awd-jp', manufacturer: 'BYD', model: 'SEALION 6', year: null, grade: 'DM-i AWD',
+    powertrain: 'プラグインハイブリッド', displacementLiters: 1.496,
+    source: { label: 'BYD公式諸元（SEALION 6・日本仕様）', url: 'https://byd.co.jp/e-life/cars/sealion6/' },
+    specifications: {
+      dimensions: '4775 × 1890 × 1670', drive: '4WD', weight: '2100', seats: '5', fuelWltc: '18.5',
+      enginePower: '96 kW', systemPower: '前 150 kW／後 150 kW', peakTorque: '220 N·m（エンジン）／前 300・後 340 N·m（モーター）', acceleration0To100: '5.9 秒',
+    },
+  },
+  {
+    id: 'hyundai-ioniq-5-n-jp', manufacturer: 'Hyundai', model: 'IONIQ 5 N', year: null, grade: 'ZAA-NENLRG',
+    powertrain: '電気', displacementLiters: null,
+    source: { label: 'Hyundai公式諸元（IONIQ 5 N・日本仕様）', url: 'https://www.hyundai.com/jp/ioniq5n/spec' },
+    additionalSources: [{ label: 'Hyundai公式カタログ（加速・N Grin Boost）', url: 'https://www.hyundai.com/jp/purchase/downFile/ioniq5n#page=7' }],
+    specifications: {
+      dimensions: '4715 × 1940 × 1625', interior: '2010 × 1630 × 1205', drive: '4WD', weight: '2210', seats: '5',
+      systemPower: '448 kW（609 PS）／ブースト時 478 kW（650 PS）', peakTorque: '740 N·m／ブースト時 770 N·m',
+      acceleration0To100: '3.5 秒／ブースト時 3.4 秒',
+    },
+  },
   {
     id: 'lexus-rx500h-202502-f-sport-performance',
     manufacturer: 'Lexus', model: 'RX500h', year: 2025, grade: 'F SPORT Performance',

@@ -23,11 +23,11 @@ const otherCountries = (Object.keys(brandCountryNames) as BrandCountry[]).filter
 );
 const countryLabel = (value: CountryFilter) => value === 'all' ? 'すべての国' : brandCountryNames[value];
 
-const variantYearLabel = ({ year, listedYear, specifications }: CatalogVehicle) => {
+const variantYearLabel = ({ year, listedYear, publicationMonth, specifications }: CatalogVehicle) => {
   if (specifications?.releaseMonth) return `${specifications.releaseMonth}発売`;
   if (year !== null) return `${year}年`;
   if (listedYear) return `${listedYear}年末掲載`;
-  return '年式未確認';
+  if (publicationMonth) return `${publicationMonth}掲載`;
 };
 
 export const VehicleCatalogPicker = ({ onSelect, onManual, onClose }: {
@@ -60,11 +60,12 @@ export const VehicleCatalogPicker = ({ onSelect, onManual, onClose }: {
     if (manufacturer && model) {
       return getCatalogVariants(manufacturer, model).map((vehicle) => ({
         key: vehicle.id,
-        title: vehicle.modelOnly ? '車種名を使う' : [variantYearLabel(vehicle), vehicle.grade].filter(Boolean).join(' · '),
+        title: vehicle.modelOnly ? '車種名を使う' : [variantYearLabel(vehicle), vehicle.grade].filter(Boolean).join(' · ') || vehicle.model,
         detail: [
           vehicle.powertrain,
           vehicle.displacementLiters !== null ? `${vehicle.displacementLiters} L` : null,
           vehicle.configuration ?? [vehicle.specifications?.drive, vehicle.specifications?.transmission].filter(Boolean).join(' · '),
+          vehicle.specifications?.enginePower ?? vehicle.specifications?.systemPower,
           vehicle.modelOnly ? '詳細諸元は手入力できます' : null,
         ].filter(Boolean).join(' · '),
         onPress: () => onSelect(vehicle),

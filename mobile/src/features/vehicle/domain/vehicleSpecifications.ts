@@ -27,29 +27,45 @@ export const specificationFields = [
 
 export type VehicleSpecifications = Partial<Record<(typeof specificationFields)[number]['key'], string | null>>;
 
+const performanceKeys = performanceFields.map(({ key }) => key);
+
 export const specificationsForProfile = (
   stored: VehicleSpecifications | null | undefined,
   fromCatalog?: VehicleSpecifications,
+  backfillFields: readonly (keyof VehicleSpecifications)[] = [],
 ): VehicleSpecifications => {
   if (!stored) return fromCatalog ?? {};
   if (!fromCatalog) return stored;
 
-  // 既存資料にも新しい性能欄を補完し、編集で空欄にした値は保持する。
+  // 既存資料にも追加の諸元を補完し、編集で空欄にした値は保持する。
   const result = { ...stored };
-  for (const { key } of performanceFields) {
+  for (const key of [...performanceKeys, ...backfillFields]) {
     if (stored[key] === undefined && fromCatalog[key] !== undefined) result[key] = fromCatalog[key];
   }
   return result;
 };
 
-export const cleanSpecifications = (values: VehicleSpecifications): VehicleSpecifications => {
+export const cleanSpecifications = (
+  values: VehicleSpecifications,
+  backfillFields: readonly (keyof VehicleSpecifications)[] = [],
+): VehicleSpecifications => {
   const result: VehicleSpecifications = {};
   for (const { key } of specificationFields) {
     const value = values[key]?.trim();
     if (value) result[key] = value;
   }
-  for (const { key } of performanceFields) {
+  for (const key of [...performanceKeys, ...backfillFields]) {
     if (values[key] !== undefined && result[key] === undefined) result[key] = null;
+  }
+  return result;
+};
+
+export const withoutCatalogDefaults = (stored: VehicleSpecifications | null, fromCatalog?: VehicleSpecifications) => {
+  if (!stored || !fromCatalog) return stored;
+
+  const result = { ...stored };
+  for (const { key } of specificationFields) {
+    if (typeof fromCatalog[key] === 'string' && stored[key] === fromCatalog[key]) delete result[key];
   }
   return result;
 };
