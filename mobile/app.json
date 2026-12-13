@@ -24,6 +24,14 @@
     "plugins": [
       "expo-sqlite",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "ホームに表示する愛車の写真を選択するために写真ライブラリを使用します。",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",

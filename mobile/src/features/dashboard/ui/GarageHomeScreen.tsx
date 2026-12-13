@@ -1,13 +1,14 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MainTabParamList, RootStackParamList } from '../../../app/navigation/types';
 import { useAnalyticsStore } from '../../../app/store/useAnalyticsStore';
 import { useExpirationStore } from '../../../app/store/useExpirationStore';
 import { useFuelStore } from '../../../app/store/useFuelStore';
 import { useMaintenanceStore } from '../../../app/store/useMaintenanceStore';
+import { useSettingsStore } from '../../../app/store/useSettingsStore';
 import { EmptyState, IconTile } from '../../../shared/components/Controls';
 import { Icon } from '../../../shared/components/Icon';
 import { Screen } from '../../../shared/components/Screen';
@@ -18,8 +19,26 @@ import { DeadlineBadge } from '../../expiration/ui/DeadlineBadge';
 import { expirationTypes } from '../../expiration/ui/expirationPresentation';
 import { compareLogs, LogRow, recordKey } from '../../fuel/ui/LogRow';
 import { RecordActions } from '../../fuel/ui/RecordActions';
+import { catalogSearchText, findVehicleBrand } from '../../vehicle/data/vehicleBrands';
+import { VehicleRepository } from '../../vehicle/data/VehicleRepository';
+import { vehicleTitle, type VehicleProfile } from '../../vehicle/domain/vehicleProfile';
+import { VehicleBrandLogo } from '../../vehicle/ui/VehicleBrandLogo';
+import { HomePhoto } from './HomePhoto';
 
-const garageHero = require('../../../../assets/garage-hero.jpg');
+const brandForProfile = (profile: VehicleProfile) => findVehicleBrand(profile.manufacturer, vehicleTitle(profile));
+
+const homeVehicleBrand = (name: string, profiles: VehicleProfile[]) => {
+  const searchName = catalogSearchText(name);
+  if (!searchName) return undefined;
+
+  const matchingProfiles = profiles.filter(({ name, manufacturer, model, grade }) => (
+    [name, model, [model, grade].filter(Boolean).join(' '), [manufacturer, model, grade].filter(Boolean).join(' ')]
+      .some((label) => label && catalogSearchText(label) === searchName)
+  ));
+  const matchingBrands = new Set(matchingProfiles.map(brandForProfile));
+  const matchingBrand = matchingBrands.size === 1 ? matchingBrands.values().next().value : undefined;
+  return matchingBrand ?? findVehicleBrand(null, name) ?? (profiles.length === 1 ? brandForProfile(profiles[0]) : undefined);
+};
 
 export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabParamList, 'HomeTab'>) => {
   const stack = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
@@ -27,6 +46,9 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
   const { items: deadlines, load: loadDeadlines } = useExpirationStore();
   const { items: fuel, load: loadFuel } = useFuelStore();
   const { items: maintenance, load: loadMaintenance } = useMaintenanceStore();
+  const vehicleName = useSettingsStore((state) => state.homeVehicleName);
+  const [vehicles, setVehicles] = useState<VehicleProfile[]>([]);
+  const brand = homeVehicleBrand(vehicleName, vehicles);
 
   const today = localDateString();
   const month = today.slice(0, 7);
@@ -40,23 +62,39 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
     }, [month, loadSummary, loadDeadlines, loadFuel, loadMaintenance]),
   );
 
+  useFocusEffect(useCallback(() => {
+    if (!vehicleName) return;
+    let active = true;
+    void VehicleRepository.list().then((profiles) => {
+      if (active) setVehicles(profiles);
+    }).catch(() => {
+      if (active) setVehicles([]);
+    });
+    return () => { active = false; };
+  }, [vehicleName]));
+
   const monthSummary = summary?.month === month ? summary : null;
   const amountText = monthSummary ? formatYen(monthSummary.totalCost) : '—';
   const amountDescription = monthSummary
     ? amountText
     : summaryStatus === 'error' ? '集計できませんでした' : '集計中';
-  const ordered = deadlines.filter(({ expirationDate }) => isDateOnly(expirationDate))
+  const [priorityDeadline] = deadlines.filter(({ expirationDate }) => isDateOnly(expirationDate))
     .sort((a, b) => a.expirationDate.localeCompare(b.expirationDate));
-  const priorityDeadline = ordered[0] ?? deadlines[0];
-  const overdue = priorityDeadline && isDateOnly(priorityDeadline.expirationDate) && priorityDeadline.expirationDate < today;
+  const overdue = priorityDeadline && priorityDeadline.expirationDate < today;
   const deadlineType = expirationTypes.find(({ value }) => value === priorityDeadline?.type);
   const recent = [...fuel, ...maintenance].sort(compareLogs).slice(0, 3);
 
   return (
     <Screen edges="tab" footer={<RecordActions navigation={stack} />}>
       <View style={ui.row}>
-        <View style={styles.brandIcon}><Icon name="car" color={colors.lime} /></View>
-        <Text accessibilityRole="header" style={[ui.title, ui.grow]}>GarageNote</Text>
+        {brand?.logo ? <VehicleBrandLogo source={brand.logo} /> : null}
+        <Text
+          accessibilityRole="header"
+          accessibilityLabel={brand?.logo ? `${vehicleName}、${brand.aliases[0]}` : undefined}
+          style={[ui.title, ui.grow]}
+        >
+          {vehicleName || 'GarageNote'}
+        </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="設定"
@@ -73,39 +111,35 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
         onPress={() => navigation.navigate('AnalyticsTab')}
         style={({ pressed }) => [styles.hero, pressed && ui.pressed]}
       >
-        <Image source={garageHero} style={styles.heroImage} resizeMode="cover" />
+        <HomePhoto style={[StyleSheet.absoluteFill, styles.heroImage]} />
         <View style={[ui.row, styles.heroFooter]}>
           <View style={ui.grow}>
-            <Text style={styles.heroLabel}>{Number(month.slice(5))}月の支出</Text>
-            <Text style={[ui.money, styles.heroAmount]}>{amountText}</Text>
-            {!monthSummary && summaryStatus === 'error' && <Text style={styles.heroLabel}>集計できませんでした</Text>}
+            <Text style={[styles.heroLabel, styles.heroTextShadow]}>{Number(month.slice(5))}月の支出</Text>
+            <Text style={[ui.money, styles.heroAmount, styles.heroTextShadow]}>{amountText}</Text>
+            {!monthSummary && summaryStatus === 'error' && <Text style={[styles.heroLabel, styles.heroTextShadow]}>集計できませんでした</Text>}
           </View>
           <View style={styles.heroArrow}><Icon name="arrow" size={19} /></View>
         </View>
       </Pressable>
 
-      <View style={styles.group}>
-        <Text accessibilityRole="header" style={ui.section}>{overdue ? '対応が必要な期限' : '直近の期限'}</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            if (priorityDeadline) {
-              stack.navigate('ExpirationEdit', { type: priorityDeadline.type });
-            } else {
-              navigation.navigate('ExpirationTab');
-            }
-          }}
-          style={({ pressed }) => [ui.card, ui.row, pressed && ui.pressed]}
-        >
-          <IconTile icon={deadlineType?.icon ?? 'calendar'} />
-          <View style={ui.grow}>
-            <Text style={ui.label}>{deadlineType?.label ?? '期限を設定'}</Text>
-            <Text style={ui.muted}>{priorityDeadline ? formatDate(priorityDeadline.expirationDate) : '車検・保険・タイヤ交換'}</Text>
-          </View>
-          {priorityDeadline && <DeadlineBadge date={priorityDeadline.expirationDate} />}
-          <Icon name="right" size={16} color={colors.muted} />
-        </Pressable>
-      </View>
+      {priorityDeadline && (
+        <View style={styles.group}>
+          <Text accessibilityRole="header" style={ui.section}>{overdue ? '対応が必要な期限' : '直近の期限'}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => stack.navigate('ExpirationEdit', { type: priorityDeadline.type })}
+            style={({ pressed }) => [ui.card, ui.row, pressed && ui.pressed]}
+          >
+            <IconTile icon={deadlineType?.icon ?? 'calendar'} />
+            <View style={ui.grow}>
+              <Text style={ui.label}>{deadlineType?.label ?? '期限'}</Text>
+              <Text style={ui.muted}>{formatDate(priorityDeadline.expirationDate)}</Text>
+            </View>
+            <DeadlineBadge date={priorityDeadline.expirationDate} />
+            <Icon name="right" size={16} color={colors.muted} />
+          </Pressable>
+        </View>
+      )}
 
       <View style={styles.group}>
         <View style={ui.row}>
@@ -128,13 +162,13 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
 };
 
 const styles = StyleSheet.create({
-  brandIcon: { width: 43, height: 43, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
   settings: { width: 46, height: 46, borderRadius: 15, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  hero: { backgroundColor: '#1B2118', borderRadius: 24, overflow: 'hidden' },
-  heroImage: { width: '100%', height: 152 },
-  heroFooter: { paddingHorizontal: 18, paddingVertical: 13, backgroundColor: '#232C1E' },
+  hero: { minHeight: 230, justifyContent: 'flex-end', backgroundColor: '#1B2118', borderRadius: 24, overflow: 'hidden' },
+  heroImage: { width: '100%', height: '100%' },
+  heroFooter: { paddingHorizontal: 18, paddingVertical: 13 },
   heroLabel: { color: '#D9E6CD', fontSize: 13, fontWeight: '700' },
   heroAmount: { color: '#FFFFFF' },
+  heroTextShadow: { textShadowColor: '#11170F', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
   heroArrow: { backgroundColor: colors.lime, width: 39, height: 39, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   group: { gap: 8 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
