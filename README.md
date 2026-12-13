@@ -2,7 +2,7 @@
 
 GarageNote は、車の給油・整備・期限・月間コストを管理するためのローカルファーストなモバイルアプリです。
 
-アプリ本体は `mobile/` 配下の Expo / React Native プロジェクトとして実装されています。リポジトリ直下の `codex/` には、仕様・設計・QA・実装タスクのドキュメントがあります。
+アプリ本体は `mobile/` 配下の Expo / React Native プロジェクトとして実装されています。[プロダクト仕様](codex/design.md)・[画面遷移](codex/NavigationSpec.md)・[QAチェックリスト](codex/QA.md)
 
 ## 主な機能
 
@@ -10,28 +10,16 @@ GarageNote は、車の給油・整備・期限・月間コストを管理する
 - 整備記録の作成・表示・更新・削除
 - 車検、保険、タイヤ交換の期限管理
 - 期限30日前のローカル通知
-- 給油費・整備費の月間分析
-- SQLite によるオフライン保存
-- 通知設定と燃費単位の切り替え
+- 給油費・整備費の月別・年別分析
+- 車両資料の登録と、メーカー・車種・グレードの内蔵カタログ
+- 愛車の表示名とホーム画像の変更
+- サムネイル付きの自動車関連ニュースとアプリ内の記事閲覧
+- SQLite による記録のオフライン保存
+- 通知、既定の燃料種別、燃費単位の設定
 
 ## スコープ
 
-GarageNote v1 は、1台の車を管理する個人ユーザー向けです。
-
-含むもの:
-
-- 端末内だけで完結するデータ保存
-- SQLite スキーマとマイグレーション管理
-- 満タン法による燃費計算
-- 月間コストの集計と推移表示
-- 期限リマインドのローカル通知
-
-v1 では含まないもの:
-
-- バックエンドやクラウド同期
-- 複数車両対応
-- 年次推移や予測などの高度な分析
-- インポート / エクスポート
+給油・整備・期限は、端末内の共通の記録として管理します。車両資料は複数登録でき、内蔵カタログはオフラインでも利用できます。自動車関連ニュースの更新と記事の閲覧にはインターネット接続を使います。
 
 ## 技術スタック
 
@@ -41,6 +29,7 @@ v1 では含まないもの:
 - `expo-sqlite`
 - Expo Notifications
 - React Navigation
+- React Native WebView（自動車関連ニュースの記事画面）
 - Zustand
 
 ## プロジェクト構成
@@ -53,8 +42,10 @@ GarageNote/
     DatabaseMigrationSpec.md  SQLite マイグレーション方針
     NavigationSpec.md         ナビゲーション設計
     QA.md                     手動 QA チェックリスト
-    task.md                   実装タスク一覧
-    summarize.md              実装サマリー
+    task.md                   初期の実装タスク一覧
+    summarize.md              初期の実装サマリー
+
+  docs/                       GitHub Pagesの公開ページ原稿
 
   mobile/
     App.tsx
@@ -72,10 +63,13 @@ GarageNote/
         maintenance/
         expiration/
         analytics/
+        dashboard/            ホームと自動車関連ニュース
         settings/
+        vehicle/              車両資料と内蔵カタログ
       infrastructure/
         db/                   SQLite 初期化とスキーマ
         notifications/        通知権限とスケジュール
+        storage/              ホーム画像の端末内保存
       shared/
         components/
         domain/
@@ -99,7 +93,7 @@ UI Screen
 - `features/*/ui`: 画面と UI コンポーネント
 - `app/store`: ViewModel 相当の状態と画面向けアクション
 - `features/*/usecases`: アプリケーションロジック
-- `features/*/data`: Repository 実装
+- `features/*/data`: Repository、カタログ、外部配信データの取得
 - `features/*/domain`: ドメイン型、定数、ルール
 - `infrastructure`: SQLite や通知などの外部 I/O
 - `shared`: 複数 Feature で使う共通部品とユーティリティ
@@ -108,7 +102,7 @@ UI Screen
 
 主要なエンティティ:
 
-- `Vehicle`
+- `VehicleProfile`
 - `FuelLog`
 - `MaintenanceLog`
 - `ExpirationItem`
@@ -120,6 +114,7 @@ SQLite テーブル:
 - `fuel_logs`
 - `maintenance_logs`
 - `expiration_items`
+- `app_settings`
 
 スキーマ変更は SQLite の `PRAGMA user_version` で管理します。マイグレーションはアプリ起動時に適用し、原則として破壊的変更を避けます。
 
@@ -128,11 +123,14 @@ SQLite テーブル:
 主要画面は下部のタブで切り替えます。
 
 - ホームから今月の支出、直近の期限、最近の記録を確認し、給油・整備を追加できます。
+- ホーム下部の「自動車関連ニュース」では、Car Watchの公開RSSの見出しを新着順に表示します。サムネイルがある記事は左に画像、右に見出しと配信元・日付を並べます。ホームの先頭で下に引くと最新の配信分を取得し、下へスクロールすると取得済みの記事を8件ずつ追加表示します。記事はアプリ内のWebViewで開き、戻るボタンで一覧に戻れます。[Car WatchのRSS配信](https://car.watch.impress.co.jp/docs/common/rss.html)
 - 記録では給油と整備を時系列で一覧し、種別で絞り込めます。日付は年・月・日のホイールで選択します。
 - 期限では車検・保険・タイヤ交換の期限とリマインド予定日を確認できます。
 - 分析では月別と年別の推移を切り替え、給油・整備の内訳、年間維持費、年間燃料代、月平均を確認できます。
 
-設定はホーム右上から開きます。設定、車両資料、詳細、追加、編集の画面は Root Stack Navigator で管理します。
+設定はホーム右上の歯車から開きます。設定、車両資料、記事の閲覧、記録の詳細・追加・編集は Root Stack Navigator で管理します。
+
+設定画面の先頭に「車両資料」があり、下部では「期限リマインド」のすぐ下から「プライバシーとサポート」を開けます。アプリのバージョン番号は最下部に表示します。
 
 「設定 → プライバシーとサポート」からウェブページを開けます。公開する際は、GitHub Pagesの公開元に `main` ブランチの `/docs` を指定します。[プライバシーポリシー原稿](docs/privacy-policy.md) · [サポート原稿](docs/support.md)
 
@@ -166,9 +164,10 @@ python3 scripts/build-mobility-guide-catalog.py /tmp/guide-2018-2019.pdf /tmp/gu
 
 画像はオフライン表示用にPNGへ変換し、アプリに同梱しています。ロゴは各ブランドの識別に使用し、商標は各権利者に帰属します。
 
+- Porsche、BMW、Škodaはメーカー公式の画像を使用しています。[Porsche Design System](https://designsystem.porsche.com/v3/components/crest/configurator/)・[BMW Japan](https://www.bmw.co.jp/ja/index.html)・[Škoda Storyboard](https://www.skoda-storyboard.com/en/company-logo/)
+- Ferrari、Ford、スバルなどのカラー画像には、現行・歴代の車両エンブレムも使用しています。[VehicleSpecsのロゴコレクション](https://github.com/vehiclespecs/brand-logos/tree/3f0929e70e0a9a2a502063edc4b3e5c0146cba74)・[BYDのロゴ（Wikimedia Commons）](https://commons.wikimedia.org/wiki/File:BYD_Auto_2022_logo.svg)
 - Simple Icons v16.39.0のアイコンを使用しています。[Simple Icons](https://github.com/simple-icons/simple-icons)・[利用に関する注意事項](https://github.com/simple-icons/simple-icons/blob/develop/DISCLAIMER.md)
-- Wikimedia CommonsのCC0素材を使用しています。AbarthとAlfa Romeoはバッジ写真をトリミングしています。[Abarth（Daderot）](https://commons.wikimedia.org/wiki/File:Abarth_logo_-_London,_UK_-_DSC05173.jpg)・[Alfa Romeo（Corvettec6r）](https://commons.wikimedia.org/wiki/File:Alfa_Romeo_Giulietta_2012_rear_logo.jpg)・[Jaguar（Kai xzzrs）](https://commons.wikimedia.org/wiki/File:Jaguar-cars-logo-svgrepo-com.svg)
-- Wikimedia Commonsのパブリックドメイン素材を使用しています。[ダイハツ](https://commons.wikimedia.org/wiki/File:Daihatsu_symbol.svg)・[Land Rover](https://commons.wikimedia.org/wiki/File:Land_Rover_2023.svg)・[Lexus](https://commons.wikimedia.org/wiki/File:Lexus.svg)・[Mercedes-Benz](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_free_logo.svg)
+- Wikimedia Commonsの画像を使用しています。[トヨタ](https://commons.wikimedia.org/wiki/File:Toyota_logo_(Red).svg)・[Jaguar（Kai xzzrs、CC0）](https://commons.wikimedia.org/wiki/File:Jaguar-cars-logo-svgrepo-com.svg)・[ダイハツ](https://commons.wikimedia.org/wiki/File:Daihatsu_symbol.svg)・[Lexus](https://commons.wikimedia.org/wiki/File:Lexus.svg)・[Mercedes-Benz](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_free_logo.svg)
 
 ## セットアップ
 
@@ -196,14 +195,15 @@ Firebase Analytics と Crashlytics の接続、開発ビルド、ダッシュボ
 
 手動 QA 項目は `codex/QA.md` にあります。主な確認観点は以下です。
 
-- Android、iOS、Web で起動できる
+- Android・iOSで起動できる
 - 空データ時の表示が正しい
 - 給油・整備の CRUD が動作する
-- 初回給油の燃費が未表示になる
+- 走行距離を省略した給油記録は、燃費が未表示になる
 - 過去日の期限が「期限切れ」表示になる
 - 未来日の期限が「残りX日」表示になる
 - 通知権限と通知 ON/OFF が正しく動作する
-- 月間分析の合計とグラフがデータに応じて更新される
+- 月別・年別の集計とグラフがデータに応じて更新される
+- 自動車関連ニュースの追加表示、サムネイルの表示、記事閲覧と一覧への復帰が動作する
 
 ## 開発メモ
 

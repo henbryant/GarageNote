@@ -2,14 +2,14 @@ import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MainTabParamList, RootStackParamList } from '../../../app/navigation/types';
 import { useAnalyticsStore } from '../../../app/store/useAnalyticsStore';
 import { useExpirationStore } from '../../../app/store/useExpirationStore';
 import { useFuelStore } from '../../../app/store/useFuelStore';
 import { useMaintenanceStore } from '../../../app/store/useMaintenanceStore';
 import { useSettingsStore } from '../../../app/store/useSettingsStore';
-import { EmptyState, IconTile } from '../../../shared/components/Controls';
+import { Button, EmptyState, IconTile } from '../../../shared/components/Controls';
 import { Icon } from '../../../shared/components/Icon';
 import { Screen } from '../../../shared/components/Screen';
 import { colors, ui } from '../../../shared/theme';
@@ -23,7 +23,9 @@ import { catalogSearchText, findVehicleBrand } from '../../vehicle/data/vehicleB
 import { VehicleRepository } from '../../vehicle/data/VehicleRepository';
 import { vehicleTitle, type VehicleProfile } from '../../vehicle/domain/vehicleProfile';
 import { VehicleBrandLogo } from '../../vehicle/ui/VehicleBrandLogo';
+import { CarNewsRow } from './CarNewsRow';
 import { HomePhoto } from './HomePhoto';
+import { useCarNews } from './useCarNews';
 
 const brandForProfile = (profile: VehicleProfile) => findVehicleBrand(profile.manufacturer, vehicleTitle(profile));
 
@@ -49,6 +51,7 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
   const vehicleName = useSettingsStore((state) => state.homeVehicleName);
   const [vehicles, setVehicles] = useState<VehicleProfile[]>([]);
   const brand = homeVehicleBrand(vehicleName, vehicles);
+  const news = useCarNews();
 
   const today = localDateString();
   const month = today.slice(0, 7);
@@ -83,9 +86,18 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
   const overdue = priorityDeadline && priorityDeadline.expirationDate < today;
   const deadlineType = expirationTypes.find(({ value }) => value === priorityDeadline?.type);
   const recent = [...fuel, ...maintenance].sort(compareLogs).slice(0, 3);
+  const hasNews = news.articles.length > 0;
+  const newsError = (
+    <View style={styles.newsStatus}>
+      <Text accessibilityRole="alert" style={ui.muted}>
+        {hasNews ? '自動車関連ニュースを更新できませんでした。' : '自動車関連ニュースを取得できませんでした。'}
+      </Text>
+      <Button label="再読み込み" variant="secondary" onPress={() => void news.refresh()} />
+    </View>
+  );
 
-  return (
-    <Screen edges="tab" footer={<RecordActions navigation={stack} />}>
+  const header = (
+    <View style={styles.header}>
       <View style={ui.row}>
         {brand?.logo ? <VehicleBrandLogo source={brand.logo} /> : null}
         <Text
@@ -157,11 +169,52 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
           <LogRow key={recordKey(item)} item={item} navigation={stack} />
         )) : <EmptyState icon="logs" title="記録はまだありません" description="給油や整備を記録すると、ここに表示されます。" />}
       </View>
+      <View style={styles.group}>
+        <Text accessibilityRole="header" style={ui.section}>自動車関連ニュース</Text>
+        {hasNews && news.status === 'error' && newsError}
+      </View>
+    </View>
+  );
+
+  return (
+    <Screen edges="tab" scroll={false} footer={<RecordActions navigation={stack} />}>
+      <FlatList
+        style={styles.scroll}
+        contentContainerStyle={[ui.page, styles.list]}
+        data={news.articles}
+        keyExtractor={(article) => article.id}
+        renderItem={({ item }) => (
+          <CarNewsRow
+            article={item}
+            thumbnail={news.thumbnails.get(item.id)}
+            onPress={() => stack.navigate('CarNewsArticle', { url: item.url })}
+          />
+        )}
+        ListHeaderComponent={header}
+        ListEmptyComponent={news.status === 'loading' ? (
+          <View style={[ui.row, styles.newsStatus]}>
+            <ActivityIndicator color={colors.olive} />
+            <Text accessibilityLiveRegion="polite" style={ui.muted}>自動車関連ニュースを読み込み中…</Text>
+          </View>
+        ) : news.status === 'error' ? newsError : (
+          <Text style={[ui.muted, styles.newsStatus]}>配信中の記事はありません。</Text>
+        )}
+        ListFooterComponent={hasNews && !news.hasMore ? (
+          <Text style={[ui.muted, styles.newsEnd]}>最新の配信分はここまでです。</Text>
+        ) : undefined}
+        onEndReached={news.loadMore}
+        onEndReachedThreshold={0.4}
+        onRefresh={news.refresh}
+        refreshing={hasNews && news.status === 'loading'}
+      />
     </Screen>
   );
 };
 
 const styles = StyleSheet.create({
+  scroll: { flex: 1 },
+  list: { gap: 0 },
+  header: { gap: 18, marginBottom: 4 },
   settings: { width: 46, height: 46, borderRadius: 15, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   hero: { minHeight: 230, justifyContent: 'flex-end', backgroundColor: '#1B2118', borderRadius: 24, overflow: 'hidden' },
   heroImage: { width: '100%', height: '100%' },
@@ -173,4 +226,6 @@ const styles = StyleSheet.create({
   group: { gap: 8 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   moreText: { color: colors.olive, fontWeight: '700', fontSize: 13 },
+  newsStatus: { gap: 8, paddingVertical: 8 },
+  newsEnd: { paddingVertical: 14, textAlign: 'center' },
 });

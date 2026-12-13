@@ -1,8 +1,9 @@
 import { launchImageLibraryAsync, UIImagePickerPreferredAssetRepresentationMode } from 'expo-image-picker';
 import { useRef, useState } from 'react';
-import { Alert, Keyboard, StyleSheet, Text, View } from 'react-native';
+import { Alert, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSettingsStore } from '../../../app/store/useSettingsStore';
 import { Button, Field } from '../../../shared/components/Controls';
+import { Icon } from '../../../shared/components/Icon';
 import { colors, ui } from '../../../shared/theme';
 import { HomePhoto } from '../../dashboard/ui/HomePhoto';
 
@@ -54,35 +55,51 @@ export const HomeAppearanceSettings = () => {
   return (
     <View style={[ui.card, styles.card]}>
       <Text accessibilityRole="header" style={ui.section}>ホームの表示</Text>
-      <Field
-        label="愛車の表示名"
-        placeholder="例 シビック Type R"
-        value={draftName}
-        onChangeText={setDraftName}
-        editable={!savingName}
-      />
-      <Text style={ui.muted}>空欄で保存すると「GarageNote」に戻ります。</Text>
-      <Button
-        label={savingName ? '保存中…' : '表示名を保存'}
-        variant="secondary"
-        disabled={savingName || draftName.trim() === homeVehicleName}
-        onPress={() => void saveName()}
-      />
-      <View style={styles.photoSection}>
-        <HomePhoto style={styles.preview} accessibilityLabel="ホーム画像のプレビュー" />
+      <View style={[ui.row, styles.nameRow]}>
+        <View style={ui.grow}>
+          <Field
+            label="愛車の表示名"
+            accessibilityHint="空欄で保存するとGarageNoteに戻ります"
+            placeholder="GarageNote"
+            value={draftName}
+            onChangeText={setDraftName}
+            editable={!savingName}
+          />
+        </View>
         <Button
-          label={updatingPhoto ? '画像を変更中…' : 'ホーム画像を選ぶ'}
+          label={savingName ? '保存中…' : '保存'}
+          accessibilityLabel={savingName ? '表示名を保存中' : '表示名を保存'}
           variant="secondary"
+          disabled={savingName || draftName.trim() === homeVehicleName}
+          onPress={() => void saveName()}
+        />
+      </View>
+      <View style={styles.photoSection}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={updatingPhoto ? 'ホーム画像を変更中' : 'ホーム画像を選ぶ'}
+          accessibilityState={{ disabled: updatingPhoto, busy: updatingPhoto }}
           disabled={updatingPhoto}
           onPress={() => void changePhoto(choosePhoto)}
-        />
+          style={({ pressed }) => [ui.row, styles.photoRow, pressed && ui.pressed]}
+        >
+          <HomePhoto style={styles.preview} />
+          <View style={ui.grow}>
+            <Text style={ui.label}>ホーム画像</Text>
+            <Text style={ui.muted}>{updatingPhoto ? '変更中…' : '写真を選ぶ'}</Text>
+          </View>
+          <Icon name="right" size={16} color={colors.olive} />
+        </Pressable>
         {!!homePhotoReference && (
-          <Button
-            label="既定の画像に戻す"
-            variant="secondary"
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: updatingPhoto }}
             disabled={updatingPhoto}
             onPress={() => void changePhoto(() => setHomePhoto(null))}
-          />
+            style={({ pressed }) => [styles.resetPhoto, (pressed || updatingPhoto) && ui.pressed]}
+          >
+            <Text style={[ui.muted, styles.resetLabel]}>既定の画像に戻す</Text>
+          </Pressable>
         )}
       </View>
     </View>
@@ -90,7 +107,11 @@ export const HomeAppearanceSettings = () => {
 };
 
 const styles = StyleSheet.create({
-  card: { gap: 10 },
-  photoSection: { gap: 10, marginTop: 5, paddingTop: 15, borderTopWidth: 1, borderTopColor: colors.line },
-  preview: { width: '100%', height: 152, borderRadius: 15, backgroundColor: colors.soft },
+  card: { gap: 14 },
+  nameRow: { alignItems: 'flex-end', gap: 8 },
+  photoSection: { paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line },
+  photoRow: { minHeight: 54 },
+  preview: { width: 80, height: 54, borderRadius: 10, backgroundColor: colors.soft },
+  resetPhoto: { alignSelf: 'flex-end', minHeight: 48, justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 8 },
+  resetLabel: { color: colors.olive, fontWeight: '700' },
 });
