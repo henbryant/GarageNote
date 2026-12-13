@@ -1,6 +1,7 @@
 export type RootStackParamList = {
   MainTabs: undefined;
   Settings: undefined;
+  CarNewsArticle: { url: string };
   VehicleNotes: undefined;
   VehicleForm: { id: string } | undefined;
   FuelLogDetail: { id: string };

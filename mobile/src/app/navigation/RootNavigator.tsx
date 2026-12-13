@@ -1,5 +1,6 @@
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { CarNewsArticleScreen } from '../../features/dashboard/ui/CarNewsArticleScreen';
 import { SettingsHomeScreen } from '../../features/settings/ui/SettingsHomeScreen';
 import { VehicleNotesScreen } from '../../features/vehicle/ui/VehicleNotesScreen';
 import { VehicleFormScreen } from '../../features/vehicle/ui/VehicleFormScreen';
@@ -42,6 +43,7 @@ export const RootNavigator = () => {
       >
         <Stack.Screen name="MainTabs" component={MainTabs} options={{ headerShown: false }} />
         <Stack.Screen name="Settings" component={SettingsHomeScreen} options={{ title: '設定' }} />
+        <Stack.Screen name="CarNewsArticle" component={CarNewsArticleScreen} options={{ title: 'Car Watch' }} />
         <Stack.Screen name="VehicleNotes" component={VehicleNotesScreen} options={{ title: '車両資料' }} />
         <Stack.Screen
           name="VehicleForm"
