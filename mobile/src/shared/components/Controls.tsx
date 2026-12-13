@@ -24,6 +24,7 @@ export const IconTile = ({ icon, tone = 'olive' }: { icon: IconName; tone?: 'oli
 
 type ButtonProps = {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   icon?: IconName;
   variant?: 'primary' | 'secondary' | 'danger' | RecordTone;
@@ -38,12 +39,13 @@ const buttonTones = {
   ...recordTones,
 };
 
-export const Button = ({ label, onPress, icon, variant = 'primary', disabled = false, labelStyle }: ButtonProps) => {
+export const Button = ({ label, accessibilityLabel, onPress, icon, variant = 'primary', disabled = false, labelStyle }: ButtonProps) => {
   const { backgroundColor, color } = buttonTones[variant];
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}

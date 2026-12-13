@@ -1,4 +1,5 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import Constants from 'expo-constants';
 import { RootStackParamList } from '../../../app/navigation/types';
 import { Alert, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSettingsStore } from '../../../app/store/useSettingsStore';
@@ -22,6 +23,7 @@ const helpPages = [
 ] as const;
 
 const showSaveError = () => Alert.alert('設定を保存できませんでした', 'もう一度お試しください。');
+const appVersion = Constants.expoConfig?.version;
 
 export const SettingsHomeScreen = ({ navigation }: NativeStackScreenProps<RootStackParamList, 'Settings'>) => {
   const {
@@ -32,7 +34,24 @@ export const SettingsHomeScreen = ({ navigation }: NativeStackScreenProps<RootSt
 
   return (
     <Screen keyboard>
+      <Button label="車両資料" icon="car" variant="secondary" onPress={() => navigation.navigate('VehicleNotes')} />
       <HomeAppearanceSettings />
+
+      <View style={[ui.card, styles.card]}>
+        <Text accessibilityRole="header" style={ui.section}>既定の燃料種別</Text>
+        <Segments
+          options={fuelOptions}
+          selected={defaultFuelType}
+          onSelect={(type) => void setDefaultFuelType(type).catch(showSaveError)}
+        />
+        <Text style={ui.muted}>給油を新しく記録するときの初期値です。</Text>
+      </View>
+
+      <View style={[ui.card, styles.card]}>
+        <Text accessibilityRole="header" style={ui.section}>燃費の表示単位</Text>
+        <Segments options={fuelUnits} selected={fuelUnit} onSelect={(unit) => void setFuelUnit(unit).catch(showSaveError)} />
+      </View>
+      <MonitoringSettings />
       <View style={[ui.card, styles.card]}>
         <View style={ui.row}>
           <IconTile icon="bell" />
@@ -57,23 +76,6 @@ export const SettingsHomeScreen = ({ navigation }: NativeStackScreenProps<RootSt
           </View>
         )}
       </View>
-
-      <View style={[ui.card, styles.card]}>
-        <Text accessibilityRole="header" style={ui.section}>既定の燃料種別</Text>
-        <Segments
-          options={fuelOptions}
-          selected={defaultFuelType}
-          onSelect={(type) => void setDefaultFuelType(type).catch(showSaveError)}
-        />
-        <Text style={ui.muted}>給油を新しく記録するときの初期値です。</Text>
-      </View>
-
-      <View style={[ui.card, styles.card]}>
-        <Text accessibilityRole="header" style={ui.section}>燃費の表示単位</Text>
-        <Segments options={fuelUnits} selected={fuelUnit} onSelect={(unit) => void setFuelUnit(unit).catch(showSaveError)} />
-      </View>
-      <MonitoringSettings />
-      <Button label="車両資料" icon="car" variant="secondary" onPress={() => navigation.navigate('VehicleNotes')} />
       <View style={ui.card}>
         <Text accessibilityRole="header" style={ui.section}>プライバシーとサポート</Text>
         {helpPages.map(({ path, label }) => (
@@ -91,6 +93,7 @@ export const SettingsHomeScreen = ({ navigation }: NativeStackScreenProps<RootSt
           </Pressable>
         ))}
       </View>
+      {appVersion && <Text style={[ui.muted, styles.version]}>バージョン {appVersion}</Text>}
     </Screen>
   );
 };
@@ -101,4 +104,5 @@ const styles = StyleSheet.create({
   warning: { color: colors.warning, fontSize: 13 },
   helpLink: { minHeight: 44, paddingVertical: 8 },
   helpLabel: { color: colors.olive },
+  version: { textAlign: 'center' },
 });
