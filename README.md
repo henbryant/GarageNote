@@ -166,9 +166,10 @@ python3 scripts/build-mobility-guide-catalog.py /tmp/guide-2018-2019.pdf /tmp/gu
 
 画像はオフライン表示用にPNGへ変換し、アプリに同梱しています。ロゴは各ブランドの識別に使用し、商標は各権利者に帰属します。
 
+- Porsche、BMW、Škodaはメーカー公式の画像を使用しています。[Porsche Design System](https://designsystem.porsche.com/v3/components/crest/configurator/)・[BMW Japan](https://www.bmw.co.jp/ja/index.html)・[Škoda Storyboard](https://www.skoda-storyboard.com/en/company-logo/)
+- Ferrari、Ford、スバルなどのカラー画像には、現行・歴代の車両エンブレムも使用しています。[VehicleSpecsのロゴコレクション](https://github.com/vehiclespecs/brand-logos/tree/3f0929e70e0a9a2a502063edc4b3e5c0146cba74)・[BYDのロゴ（Wikimedia Commons）](https://commons.wikimedia.org/wiki/File:BYD_Auto_2022_logo.svg)
 - Simple Icons v16.39.0のアイコンを使用しています。[Simple Icons](https://github.com/simple-icons/simple-icons)・[利用に関する注意事項](https://github.com/simple-icons/simple-icons/blob/develop/DISCLAIMER.md)
-- Wikimedia CommonsのCC0素材を使用しています。AbarthとAlfa Romeoはバッジ写真をトリミングしています。[Abarth（Daderot）](https://commons.wikimedia.org/wiki/File:Abarth_logo_-_London,_UK_-_DSC05173.jpg)・[Alfa Romeo（Corvettec6r）](https://commons.wikimedia.org/wiki/File:Alfa_Romeo_Giulietta_2012_rear_logo.jpg)・[Jaguar（Kai xzzrs）](https://commons.wikimedia.org/wiki/File:Jaguar-cars-logo-svgrepo-com.svg)
-- Wikimedia Commonsのパブリックドメイン素材を使用しています。[ダイハツ](https://commons.wikimedia.org/wiki/File:Daihatsu_symbol.svg)・[Land Rover](https://commons.wikimedia.org/wiki/File:Land_Rover_2023.svg)・[Lexus](https://commons.wikimedia.org/wiki/File:Lexus.svg)・[Mercedes-Benz](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_free_logo.svg)
+- Wikimedia Commonsの画像を使用しています。[トヨタ](https://commons.wikimedia.org/wiki/File:Toyota_logo_(Red).svg)・[Jaguar（Kai xzzrs、CC0）](https://commons.wikimedia.org/wiki/File:Jaguar-cars-logo-svgrepo-com.svg)・[ダイハツ](https://commons.wikimedia.org/wiki/File:Daihatsu_symbol.svg)・[Lexus](https://commons.wikimedia.org/wiki/File:Lexus.svg)・[Mercedes-Benz](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_free_logo.svg)
 
 ## セットアップ
 
