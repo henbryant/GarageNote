@@ -1,0 +1,4 @@
+title: GarageNote
+lang: ja
+theme: jekyll-theme-primer
+exclude: [firebase-setup.md]
