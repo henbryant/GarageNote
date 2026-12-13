@@ -19,16 +19,17 @@ export const bootstrapApp = async (onDatabaseReady: () => void) => {
       console.error('Failed to load preferences:', error);
       return false;
     });
-  onDatabaseReady();
-  if (!settingsLoaded) return;
   // Androidが写真選択中にActivityを再生成した場合は、選択済みの写真を復元する。
-  if (Platform.OS === 'android') {
-    void getPendingResultAsync().then((result) => {
+  // 画面を表示する前に復元し、ユーザーの新しい選択を古い写真で上書きしない。
+  if (settingsLoaded && Platform.OS === 'android') {
+    await getPendingResultAsync().then((result) => {
       if (result && 'canceled' in result && !result.canceled && result.assets[0]) {
         return useSettingsStore.getState().setHomePhoto(result.assets[0].uri);
       }
     }).catch((error) => console.warn('Failed to recover the selected home photo:', error));
   }
+  onDatabaseReady();
+  if (!settingsLoaded) return;
   if (useSettingsStore.getState().notificationsEnabled) await initializeNotifications();
   await useSettingsStore.getState().refreshPermissionStatus();
 };

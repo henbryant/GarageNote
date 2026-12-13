@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -19,7 +19,26 @@ import { DeadlineBadge } from '../../expiration/ui/DeadlineBadge';
 import { expirationTypes } from '../../expiration/ui/expirationPresentation';
 import { compareLogs, LogRow, recordKey } from '../../fuel/ui/LogRow';
 import { RecordActions } from '../../fuel/ui/RecordActions';
+import { catalogSearchText, findVehicleBrand } from '../../vehicle/data/vehicleBrands';
+import { VehicleRepository } from '../../vehicle/data/VehicleRepository';
+import { vehicleTitle, type VehicleProfile } from '../../vehicle/domain/vehicleProfile';
+import { VehicleBrandLogo } from '../../vehicle/ui/VehicleBrandLogo';
 import { HomePhoto } from './HomePhoto';
+
+const brandForProfile = (profile: VehicleProfile) => findVehicleBrand(profile.manufacturer, vehicleTitle(profile));
+
+const homeVehicleBrand = (name: string, profiles: VehicleProfile[]) => {
+  const searchName = catalogSearchText(name);
+  if (!searchName) return undefined;
+
+  const matchingProfiles = profiles.filter(({ name, manufacturer, model, grade }) => (
+    [name, model, [model, grade].filter(Boolean).join(' '), [manufacturer, model, grade].filter(Boolean).join(' ')]
+      .some((label) => label && catalogSearchText(label) === searchName)
+  ));
+  const matchingBrands = new Set(matchingProfiles.map(brandForProfile));
+  const matchingBrand = matchingBrands.size === 1 ? matchingBrands.values().next().value : undefined;
+  return matchingBrand ?? findVehicleBrand(null, name) ?? (profiles.length === 1 ? brandForProfile(profiles[0]) : undefined);
+};
 
 export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabParamList, 'HomeTab'>) => {
   const stack = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
@@ -28,6 +47,8 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
   const { items: fuel, load: loadFuel } = useFuelStore();
   const { items: maintenance, load: loadMaintenance } = useMaintenanceStore();
   const vehicleName = useSettingsStore((state) => state.homeVehicleName);
+  const [vehicles, setVehicles] = useState<VehicleProfile[]>([]);
+  const brand = homeVehicleBrand(vehicleName, vehicles);
 
   const today = localDateString();
   const month = today.slice(0, 7);
@@ -41,22 +62,39 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
     }, [month, loadSummary, loadDeadlines, loadFuel, loadMaintenance]),
   );
 
+  useFocusEffect(useCallback(() => {
+    if (!vehicleName) return;
+    let active = true;
+    void VehicleRepository.list().then((profiles) => {
+      if (active) setVehicles(profiles);
+    }).catch(() => {
+      if (active) setVehicles([]);
+    });
+    return () => { active = false; };
+  }, [vehicleName]));
+
   const monthSummary = summary?.month === month ? summary : null;
   const amountText = monthSummary ? formatYen(monthSummary.totalCost) : '—';
   const amountDescription = monthSummary
     ? amountText
     : summaryStatus === 'error' ? '集計できませんでした' : '集計中';
-  const ordered = deadlines.filter(({ expirationDate }) => isDateOnly(expirationDate))
+  const [priorityDeadline] = deadlines.filter(({ expirationDate }) => isDateOnly(expirationDate))
     .sort((a, b) => a.expirationDate.localeCompare(b.expirationDate));
-  const priorityDeadline = ordered[0] ?? deadlines[0];
-  const overdue = priorityDeadline && isDateOnly(priorityDeadline.expirationDate) && priorityDeadline.expirationDate < today;
+  const overdue = priorityDeadline && priorityDeadline.expirationDate < today;
   const deadlineType = expirationTypes.find(({ value }) => value === priorityDeadline?.type);
   const recent = [...fuel, ...maintenance].sort(compareLogs).slice(0, 3);
 
   return (
     <Screen edges="tab" footer={<RecordActions navigation={stack} />}>
       <View style={ui.row}>
-        <Text accessibilityRole="header" style={[ui.title, ui.grow]}>{vehicleName || 'GarageNote'}</Text>
+        {brand?.logo ? <VehicleBrandLogo source={brand.logo} /> : null}
+        <Text
+          accessibilityRole="header"
+          accessibilityLabel={brand?.logo ? `${vehicleName}、${brand.aliases[0]}` : undefined}
+          style={[ui.title, ui.grow]}
+        >
+          {vehicleName || 'GarageNote'}
+        </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="設定"
