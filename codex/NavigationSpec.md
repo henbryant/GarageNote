@@ -1,9 +1,9 @@
 # Navigation Specification (React Navigation)
 
 ## 前提
-- 1台の車両前提
-- 主要導線は「記録」「期限」「分析」
-- 追加は各一覧画面の「追加」リンクから行う
+- 下部タブは「ホーム」「記録」「期限」「分析」
+- ホームと記録の下部に「給油＋」「整備＋」のボタンを表示する
+- 設定はホーム右上の歯車から開く
 
 ---
 
@@ -12,23 +12,31 @@
 ### Root
 - `RootNavigator`
   - `MainTabs`
+  - `SettingsHomeScreen`（`Settings`）
+  - `VehicleNotesScreen` / `VehicleFormScreen`（車両資料の一覧・追加・編集）
+  - `CarNewsArticleScreen`（`CarNewsArticle`）
   - `Detail/Create/Edit Screens`（Stackで管理）
 
 ### MainTabs（Bottom Tabs）
-1. `LogsTab`（記録）
-2. `ExpirationTab`（期限）
-3. `AnalyticsTab`（分析）
-4. `SettingsTab`（設定）
+1. `HomeTab`（ホーム）
+2. `LogsTab`（記録）
+3. `ExpirationTab`（期限）
+4. `AnalyticsTab`（分析）
 
 ---
 
 ## 画面一覧（主要）
 
+### HomeTab
+- `GarageHomeScreen`
+  - 愛車の表示名・ホーム画像、今月の支出、直近の期限、最近の記録を表示する
+  - 「最近の記録」の下に「自動車関連ニュース」を表示する。記事をタップすると、記事URLを渡して `CarNewsArticle` を開く
+  - 記事画面はCar Watchをアプリ内のWebViewで表示する。戻るボタンでホームの一覧に戻る
+
 ### LogsTab
 - `LogsHomeScreen`
-  - 給油記録の一覧（最新順）
-  - 整備記録の一覧（最新順）
-  - 追加ボタン（給油/整備選択）
+  - 給油・整備を時系列で表示し、「すべて」「給油」「整備」で絞り込む
+  - 下部のボタンから給油・整備を追加する
 - `FuelLogDetailScreen`
 - `MaintenanceLogDetailScreen`
 
@@ -40,15 +48,20 @@
 
 ### AnalyticsTab
 - `MonthlyAnalyticsScreen`
-  - 月間費用（給油・整備）
+  - 月別・年別の費用（給油・整備）
   - 円グラフ（内訳）
-  - トレンドグラフ（月次推移）
+  - トレンドグラフ（月別・年別の推移）
 
-### SettingsTab
+### 設定画面
 - `SettingsHomeScreen`
-  - 通知設定（権限/有効無効）
-  - 燃費単位（km/L or L/100km）
-  - データ初期化（v1 optional）
+  1. 車両資料
+  2. ホームの表示（愛車の表示名・ホーム画像）
+  3. 既定の燃料種別
+  4. 燃費の表示単位（km/L、L/100 km）
+  5. 利用状況とクラッシュの共有（Firebaseに対応するビルド）
+  6. 期限リマインド（通知権限・有効／無効）
+  7. プライバシーとサポート（ブラウザで開く）
+  8. アプリバージョン
 
 ---
 
@@ -60,6 +73,8 @@
 - `MaintenanceLogCreateScreen`
 - `MaintenanceLogEditScreen`
 - `ExpirationEditScreen`（`type` を渡して編集）
+- `VehicleFormScreen`（追加時は引数を省略し、編集時は `id` を渡す）
+- `CarNewsArticleScreen`（`url` を渡して記事を表示）
 
 ---
 

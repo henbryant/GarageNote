@@ -40,6 +40,6 @@ export const CarNewsRow = ({ article, thumbnail, onPress }: {
 
 const styles = StyleSheet.create({
   row: { minHeight: 64, paddingHorizontal: 5, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
-  thumbnail: { width: 94, height: 66, borderRadius: 10, backgroundColor: colors.soft },
+  thumbnail: { width: '44%', aspectRatio: 3 / 2, borderRadius: 10, backgroundColor: colors.soft },
   content: { gap: 4 },
 });

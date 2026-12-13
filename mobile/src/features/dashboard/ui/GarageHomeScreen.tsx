@@ -90,7 +90,7 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
   const newsError = (
     <View style={styles.newsStatus}>
       <Text accessibilityRole="alert" style={ui.muted}>
-        {hasNews ? '車ニュースを更新できませんでした。' : '車ニュースを取得できませんでした。'}
+        {hasNews ? '自動車関連ニュースを更新できませんでした。' : '自動車関連ニュースを取得できませんでした。'}
       </Text>
       <Button label="再読み込み" variant="secondary" onPress={() => void news.refresh()} />
     </View>
@@ -170,7 +170,7 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
         )) : <EmptyState icon="logs" title="記録はまだありません" description="給油や整備を記録すると、ここに表示されます。" />}
       </View>
       <View style={styles.group}>
-        <Text accessibilityRole="header" style={ui.section}>車ニュース</Text>
+        <Text accessibilityRole="header" style={ui.section}>自動車関連ニュース</Text>
         {hasNews && news.status === 'error' && newsError}
       </View>
     </View>
@@ -194,7 +194,7 @@ export const GarageHomeScreen = ({ navigation }: BottomTabScreenProps<MainTabPar
         ListEmptyComponent={news.status === 'loading' ? (
           <View style={[ui.row, styles.newsStatus]}>
             <ActivityIndicator color={colors.olive} />
-            <Text accessibilityLiveRegion="polite" style={ui.muted}>車ニュースを読み込み中…</Text>
+            <Text accessibilityLiveRegion="polite" style={ui.muted}>自動車関連ニュースを読み込み中…</Text>
           </View>
         ) : news.status === 'error' ? newsError : (
           <Text style={[ui.muted, styles.newsStatus]}>配信中の記事はありません。</Text>
