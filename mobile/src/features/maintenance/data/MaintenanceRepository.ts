@@ -1,4 +1,4 @@
-import { executeQuery, executeRun } from '../../../infrastructure/db/database';
+import { executeQuery, executeRun, recordDatabase } from '../../../infrastructure/db/database';
 import { createId } from '../../../shared/utils/id';
 import { MaintenanceLog, MaintenanceLogInput } from '../domain/types';
 
@@ -25,8 +25,8 @@ const mapRow = (row: MaintenanceRow): MaintenanceLog => ({
 });
 
 export const MaintenanceRepository = {
-  async list(): Promise<MaintenanceLog[]> {
-    const rows = await executeQuery<MaintenanceRow>(`SELECT * FROM maintenance_logs ORDER BY date DESC, created_at DESC;`);
+  async list(db = recordDatabase): Promise<MaintenanceLog[]> {
+    const rows = await db.getAllAsync<MaintenanceRow>(`SELECT * FROM maintenance_logs ORDER BY date DESC, created_at DESC;`);
     return rows.map(mapRow);
   },
 
@@ -36,10 +36,10 @@ export const MaintenanceRepository = {
     return mapRow(rows[0]);
   },
 
-  async create(input: MaintenanceLogInput): Promise<MaintenanceLog> {
+  async create(input: MaintenanceLogInput, db = recordDatabase): Promise<MaintenanceLog> {
     const id = createId();
     const createdAt = new Date().toISOString();
-    await executeRun(
+    await db.runAsync(
       `INSERT INTO maintenance_logs (id, maintenance_type, date, mileage, cost, memo, photo_uri, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
       [id, input.maintenanceType, input.date, input.mileage, input.cost, input.memo ?? null, input.photoUri ?? null, createdAt],

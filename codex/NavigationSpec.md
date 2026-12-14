@@ -15,6 +15,7 @@
   - `SettingsHomeScreen`（`Settings`）
   - `VehicleNotesScreen` / `VehicleFormScreen`（車両資料の一覧・追加・編集）
   - `CarNewsArticleScreen`（`CarNewsArticle`）
+  - `RecordImportScreen`（`RecordImport`）
   - `Detail/Create/Edit Screens`（Stackで管理）
 
 ### MainTabs（Bottom Tabs）
@@ -37,6 +38,10 @@
 - `LogsHomeScreen`
   - 給油・整備を時系列で表示し、「すべて」「給油」「整備」で絞り込む
   - 下部のボタンから給油・整備を追加する
+  - 右上のノートアイコンで「記録の取り込み」「記録の出力」を開く。「記録の取り込み」は `RecordImport` へ進み、「記録の出力」はバックアップの共有画面を開く
+- `RecordImportScreen`
+  - バックアップファイルを選ぶと出力日とデータの件数を確認できる。確定後は記録へ戻れる
+  - AIの回答を貼り付けると給油・整備の取り込み内容を確認できる
 - `FuelLogDetailScreen`
 - `MaintenanceLogDetailScreen`
 

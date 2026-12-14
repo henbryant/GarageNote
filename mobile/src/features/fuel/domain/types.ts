@@ -23,3 +23,7 @@ export type FuelLog = {
 export type FuelLogInput = Pick<FuelLog, 'date' | 'tripDistance' | 'fuelAmount' | 'fuelCost' | 'fuelType'> & {
   unitPrice: number | null;
 };
+
+export type FuelLogCreateInput = FuelLogInput & Partial<Pick<FuelLog,
+  'mileage' | 'wasPartialFill' | 'reportedEfficiency' | 'meterEfficiency'
+>>;

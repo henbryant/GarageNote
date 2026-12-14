@@ -5,6 +5,9 @@ import { createId } from '../../shared/utils/id';
 const photoDirectory = () => new Directory(Paths.document, 'home-photos');
 const managedName = /^home-[a-z0-9-]+(?:\.[a-z0-9]+)?$/i;
 const imageDataUri = /^data:image\/[\w.+-]+;base64,/i;
+const homePhotoExtension = /^(?:\.[a-z0-9]{1,10})?$/i;
+
+export type HomePhotoBackup = { extension: string; base64: string };
 
 export const getHomePhotoUri = (reference: string): string | undefined => {
   if (Platform.OS === 'web') return imageDataUri.test(reference) ? reference : undefined;
@@ -21,6 +24,22 @@ export const removeHomePhoto = (reference: string) => {
   }
 };
 
+const writeHomePhoto = async (extension: string, write: (file: File) => Promise<void>) => {
+  const directory = photoDirectory();
+  directory.create({ intermediates: true, idempotent: true });
+  const fileName = `home-${createId()}${extension}`;
+  const destination = new File(directory, fileName);
+
+  try {
+    await write(destination);
+    await Image.getSize(destination.uri);
+  } catch (error) {
+    removeHomePhoto(fileName);
+    throw error;
+  }
+  return fileName;
+};
+
 export const saveHomePhoto = async (uri: string): Promise<string> => {
   if (Platform.OS === 'web') {
     if (!imageDataUri.test(uri)) throw new Error('Expected a selected image');
@@ -29,18 +48,16 @@ export const saveHomePhoto = async (uri: string): Promise<string> => {
   }
 
   const source = new File(uri);
-  const directory = photoDirectory();
-  directory.create({ intermediates: true, idempotent: true });
-  const extension = /^\.[a-z0-9]{1,10}$/i.test(source.extension) ? source.extension : '';
-  const fileName = `home-${createId()}${extension}`;
-  const destination = new File(directory, fileName);
-
-  try {
-    await source.copy(destination);
-    await Image.getSize(destination.uri);
-  } catch (error) {
-    removeHomePhoto(fileName);
-    throw error;
-  }
-  return fileName;
+  return writeHomePhoto(homePhotoExtension.test(source.extension) ? source.extension : '', (file) => source.copy(file));
 };
+
+export const readHomePhotoForBackup = async (reference: string): Promise<HomePhotoBackup | null> => {
+  const uri = getHomePhotoUri(reference);
+  if (!uri) return null;
+  const file = new File(uri);
+  if (!file.exists) return null;
+  return { extension: file.extension, base64: await file.base64() };
+};
+
+export const restoreHomePhotoFromBackup = ({ extension, base64 }: HomePhotoBackup) =>
+  writeHomePhoto(extension, (file) => file.write(base64, { encoding: 'base64' }));

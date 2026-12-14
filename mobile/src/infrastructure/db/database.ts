@@ -42,3 +42,11 @@ export const executeQuery = async <T>(sql: string, params: SQLiteBindParams = []
 
 export const executeRun = async (sql: string, params: SQLiteBindParams = []) =>
   (await getDatabase()).runAsync(sql, params);
+
+export const recordDatabase = { getAllAsync: executeQuery, runAsync: executeRun };
+
+export const withDatabaseTransaction = async (work: (db: typeof recordDatabase) => Promise<void>) =>
+  (await getDatabase()).withExclusiveTransactionAsync((db) => work({
+    getAllAsync: (sql, params = []) => db.getAllAsync(sql, params),
+    runAsync: (sql, params = []) => db.runAsync(sql, params),
+  }));

@@ -1,7 +1,7 @@
-import { executeQuery, executeRun } from '../../../infrastructure/db/database';
+import { executeRun, recordDatabase } from '../../../infrastructure/db/database';
 import { createId } from '../../../shared/utils/id';
 import { calculateFuelEfficiency, calculateLegacyFuelEfficiencies } from '../domain/fullTankEfficiency';
-import { FuelLog, FuelLogInput } from '../domain/types';
+import { FuelLog, FuelLogCreateInput, FuelLogInput } from '../domain/types';
 
 type FuelRow = {
   id: string;
@@ -34,8 +34,8 @@ const mapRow = (row: FuelRow): FuelLog => ({
 });
 
 export const FuelRepository = {
-  async list(): Promise<FuelLog[]> {
-    const rows = await executeQuery<FuelRow>(`SELECT * FROM fuel_logs ORDER BY date DESC, created_at DESC;`);
+  async list(db = recordDatabase): Promise<FuelLog[]> {
+    const rows = await db.getAllAsync<FuelRow>(`SELECT * FROM fuel_logs ORDER BY date DESC, created_at DESC;`);
     const logs = rows.map(mapRow);
     const legacyEfficiencies = calculateLegacyFuelEfficiencies(logs);
     return logs.map((log) => ({
@@ -50,12 +50,13 @@ export const FuelRepository = {
     return all.find((log) => log.id === id) ?? null;
   },
 
-  async create(input: FuelLogInput): Promise<FuelLog> {
+  async create(input: FuelLogCreateInput, db = recordDatabase): Promise<FuelLog> {
     const id = createId();
     const createdAt = new Date().toISOString();
-    await executeRun(
-      `INSERT INTO fuel_logs (id, date, trip_distance, fuel_amount, fuel_cost, fuel_type, unit_price, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+    await db.runAsync(
+      `INSERT INTO fuel_logs (id, date, trip_distance, fuel_amount, fuel_cost, fuel_type, unit_price,
+        created_at, mileage, is_full_tank, reported_efficiency, meter_efficiency)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
       [
         id,
         input.date,
@@ -65,15 +66,29 @@ export const FuelRepository = {
         input.fuelType,
         input.unitPrice,
         createdAt,
+        input.mileage ?? null,
+        input.wasPartialFill ? 0 : null,
+        input.reportedEfficiency ?? null,
+        input.meterEfficiency ?? null,
       ],
     );
     return {
       id,
       createdAt,
       mileage: null,
-      fuelEfficiency: calculateFuelEfficiency(input.tripDistance, input.fuelAmount),
+      fuelEfficiency: calculateFuelEfficiency(input.tripDistance, input.fuelAmount) ?? input.reportedEfficiency ?? null,
       ...input,
     };
+  },
+
+  async fillMissingEfficiency(id: string, input: FuelLogCreateInput, db = recordDatabase): Promise<void> {
+    await db.runAsync(
+      `UPDATE fuel_logs
+       SET reported_efficiency = COALESCE(reported_efficiency, ?),
+           meter_efficiency = COALESCE(meter_efficiency, ?)
+       WHERE id = ?;`,
+      [input.reportedEfficiency ?? null, input.meterEfficiency ?? null, id],
+    );
   },
 
   async update(id: string, input: FuelLogInput): Promise<FuelLog> {
