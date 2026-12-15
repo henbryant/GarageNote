@@ -4,6 +4,7 @@ export type RootStackParamList = {
   CarNewsArticle: { url: string };
   VehicleNotes: undefined;
   VehicleForm: { id: string } | undefined;
+  RecordImport: undefined;
   FuelLogDetail: { id: string };
   FuelLogCreate: undefined;
   FuelLogEdit: { id: string };

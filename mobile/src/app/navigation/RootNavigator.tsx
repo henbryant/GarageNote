@@ -7,6 +7,7 @@ import { VehicleFormScreen } from '../../features/vehicle/ui/VehicleFormScreen';
 import { colors } from '../../shared/theme';
 import { MainTabs } from './MainTabs';
 import { RootStackParamList } from './types';
+import { RecordImportScreen } from '../../features/recordImport/ui/RecordImportScreen';
 import { FuelLogCreateScreen } from '../../features/fuel/ui/FuelLogCreateScreen';
 import { FuelLogDetailScreen } from '../../features/fuel/ui/FuelLogDetailScreen';
 import { FuelLogEditScreen } from '../../features/fuel/ui/FuelLogEditScreen';
@@ -50,6 +51,7 @@ export const RootNavigator = () => {
           component={VehicleFormScreen}
           options={({ route }) => ({ title: route.params?.id ? '車両資料を編集' : '車両資料を追加' })}
         />
+        <Stack.Screen name="RecordImport" component={RecordImportScreen} options={{ title: '記録の取り込み' }} />
         <Stack.Screen name="FuelLogDetail" component={FuelLogDetailScreen} options={{ title: '給油詳細' }} />
         <Stack.Screen name="FuelLogCreate" component={FuelLogCreateScreen} options={{ title: '給油を追加' }} />
         <Stack.Screen name="FuelLogEdit" component={FuelLogEditScreen} options={{ title: '給油を編集' }} />
